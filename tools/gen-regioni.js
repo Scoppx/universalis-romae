@@ -53,11 +53,13 @@ for (const p of popoli) {
   }
 }
 // orde: la capitale del dormiente con i suoi vicini; l'ingresso è fuori regione e vi confina
+// zona: le regioni padane dove un popolo troppo forte fa scendere l'orda (la sua e quelle confinanti)
+const ZONE = { insubri: ['orda_insubri', 'orda_boi'], boi: ['orda_insubri', 'orda_boi', 'orda_senoni'], senoni: ['orda_boi', 'orda_senoni'] };
 const orde = {};
 for (const [id, ingresso] of [['insubri', 'eporedia'], ['boi', 'mantua'], ['senoni', 'spina']]) {
   const cap = popoli.find(p => p.id === id).capitale;
   regioni[`orda_${id}`] = { nome: `le terre di ${by[cap].nome}`, province: [cap, ...by[cap].vicini].sort() };
-  orde[id] = { regione: `orda_${id}`, ingresso };
+  orde[id] = { regione: `orda_${id}`, ingresso, zona: ZONE[id] };
 }
 writeFileSync(new URL('../public/data/ambizioni.json', import.meta.url), JSON.stringify({ regioni, popoli: amb, orde }, null, 1) + '\n');
 console.log(Object.entries(regioni).map(([k, r]) => `${k}: ${r.province.length}`).join(', '));

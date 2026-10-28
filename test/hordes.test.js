@@ -203,3 +203,75 @@ test('orda: chi la combatte non vince la guerra solo perché lei non ha terre', 
   const { guerra } = declareWar(g, 'galli', 'siculi');
   assert.equal(warscore(g, g.guerre[guerra]), 0);
 });
+
+import { hordeTriggers, hordeTook } from '../public/js/sim/hordes.js';
+
+// Galli dinamici: una partita vera con le province date a mano.
+const gallica = () => createGame({ ...loadData(), seed: 1 });
+const prendi = (g, chi, ids) => { for (const id of ids) { g.province[id].owner = chi; g.province[id].controller = chi; } };
+const NORD = new Set(['orda_insubri', 'orda_boi', 'orda_senoni'].flatMap(r => loadData().ambizioni.regioni[r].province));
+const italiaRomana = g => { // il 30% delle tasse d'Italia a Roma, tutto fuori dal nord
+  const tot = Object.values(g.province).reduce((s, p) => s + p.tasse, 0);
+  let roma = provincesOf(g, 'roma').reduce((s, p) => s + p.tasse, 0);
+  for (const p of Object.values(g.province).sort((a, b) => (a.id < b.id ? -1 : 1))) {
+    if (roma >= tot * 0.3) break;
+    if (NORD.has(p.id) || p.owner === 'roma') continue;
+    prendi(g, 'roma', [p.id]); roma += p.tasse;
+  }
+};
+
+test('Galli dinamici: senza nessuno troppo forte non scende nessuno', () => {
+  const g = gallica();
+  hordeTriggers(g);
+  assert.ok(g.dormienti.insubri && g.dormienti.boi && g.dormienti.senoni);
+  assert.ok(g.ambizioni.orde.boi.zona.includes('orda_senoni'));
+});
+
+test('Galli dinamici: il 40% della zona dei Boi fa scendere i Boi, che puntano prima su Roma', () => {
+  const g = gallica();
+  prendi(g, 'roma', [...g.ambizioni.regioni.orda_senoni.province, 'ateste', 'faesulae']);
+  hordeTriggers(g);
+  assert.equal(g.nazioni.boi?.vivo, true);
+  assert.ok(g.dormienti.insubri); // la zona degli Insubri non è sopra soglia
+  assert.equal(g.nazioni.boi.orda.bersaglio, 'roma');
+  giornoOrdini(g, 'boi');
+  const cmds = hordeOrders(g, 'boi');
+  assert.deepEqual(cmds.filter(c => c.tipo === 'dichiara_guerra').map(c => c.contro), ['roma']);
+  for (const c of cmds) applyCommand(g, c);
+  const dove = Object.values(g.eserciti).filter(a => a.owner === 'boi').map(a => a.percorso.at(-1) ?? a.prov);
+  assert.ok(dove.some(p => g.province[p].owner === 'roma'), `${dove}`);
+  g.province.ateste.controller = 'boi';
+  hordeTook(g, 'boi', g.province.ateste); // presa (e saccheggiata) una provincia romana
+  assert.equal(g.nazioni.boi.orda?.bersaglio ?? null, null);
+});
+
+test('Galli dinamici: il 30% d\'Italia fa scendere la prima orda; una sola al mese; chi è sceso non torna', () => {
+  const g = gallica();
+  italiaRomana(g);
+  hordeTriggers(g);
+  assert.equal(g.nazioni.insubri?.vivo, true);
+  assert.ok(g.dormienti.boi && g.dormienti.senoni);
+  const h = gallica();
+  italiaRomana(h);
+  prendi(h, 'roma', [...h.ambizioni.regioni.orda_senoni.province, 'ateste', 'faesulae']); // anche la zona dei Boi
+  h.log = [];
+  hordeTriggers(h);
+  assert.equal(h.log.filter(e => e.tipo === 'orda').length, 1);
+  hordeTriggers(h); hordeTriggers(h); hordeTriggers(h);
+  assert.equal(h.log.filter(e => e.tipo === 'orda').length, 3);
+  assert.equal(new Set(h.log.filter(e => e.tipo === 'orda').map(e => e.nazione)).size, 3); // ognuna una volta
+});
+
+test('Galli dinamici nei salvataggi: il bersaglio dell\'orda si salva, uno inventato no', async () => {
+  const { serialize, deserialize } = await import('../public/js/ui/save.js');
+  const { createSession } = await import('../public/js/ui/session.js');
+  const data = loadData();
+  const s = createSession(data, 'roma', 1);
+  activateHorde(s.game, 'boi', 'roma');
+  const r = deserialize(serialize(s), data);
+  assert.equal(r.ok, true, r.motivo);
+  assert.equal(r.session.game.nazioni.boi.orda.bersaglio, 'roma');
+  const x = JSON.parse(serialize(s));
+  x.game.nazioni.boi.orda.bersaglio = 'atlantide';
+  assert.equal(deserialize(JSON.stringify(x), data).ok, false);
+});
