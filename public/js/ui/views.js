@@ -8,6 +8,7 @@ import { nearestSafe, nearestSafeReachable, checkRetreat } from '../sim/combat.j
 import { garrison, siegeInfo, assaultChance, checkAssault } from '../sim/siege.js';
 import { monthlyIncome, monthlyUpkeep, stabilityCost } from '../sim/economy.js';
 import { atWar, inTruce, hasPretext, sideOf, enemiesOf, scoreFor, peaceCost, checkWar, maxCedibili, validTerms, annexable } from '../sim/war.js';
+import { attritionRate } from '../sim/armies.js';
 import { influence } from '../sim/influence.js';
 import { relation, coalition, checkProposal, checkEmbassy, allied, checkLeaveFoedus, warPreview, sogliaCoalizione, checkIntegrate, checkRelease, integrationCost, controOrda } from '../sim/diplomacy.js';
 import { ranking } from '../sim/score.js';
@@ -314,7 +315,8 @@ export function armiesView(game, g, scelti = []) {
     id: a.id, provincia: game.province[a.prov].nome, fanteria: a.fanteria, cavalleria: a.cavalleria,
     morale: a.morale.toFixed(1),
     destinazione: a.percorso.length ? game.province[a.percorso[a.percorso.length - 1]].nome : null,
-    inBattaglia: a.inBattaglia, scelto: scelti.includes(a.id)
+    inBattaglia: a.inBattaglia, scelto: scelti.includes(a.id),
+    logoramento: Math.round(attritionRate(game, a) * 100)
   }));
 }
 

@@ -761,7 +761,8 @@ che riparte, Cartagine che non prende l'isola, orde che si stabiliscono) restano
 - **Galli**: ogni orda ha il suo innesco, senza intervallo comune: scende quando un popolo ha almeno il 40% delle
   tasse della sua regione o delle regioni padane confinanti, oppure almeno il 30% delle tasse d'Italia (in quel caso
   arriva la prossima orda non ancora scesa, nell'ordine Insubri, Boi, Senoni); può scendere in qualunque anno; ogni
-  orda marcia sempre verso la sua regione. Se nessun innesco scatta, arriva entro la sua data storica (finestre di
+  orda scesa per un popolo troppo forte punta prima sulle sue terre, ne assedia e saccheggia una provincia (come Brenno
+  a Roma nel 390), poi marcia verso la sua regione per stabilirsi (deciso con l'utente il 2026-10-28). Se nessun innesco scatta, arriva entro la sua data storica (finestre di
   oggi in `dormienti.json`). Dopo le tre orde non ne arrivano altre.
 - **Integrazione**: il rischio vale qualunque sia la cultura (anche la Lega latina integrata da Roma): le province
   "in integrazione" hanno un malcontento in più per 20 anni. Una provincia in integrazione che si ribella e vince

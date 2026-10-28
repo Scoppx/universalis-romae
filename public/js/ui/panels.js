@@ -122,6 +122,7 @@ export function esercitiHtml(list, azioni) {
       `${esc(a.fanteria)} fanti, ${esc(a.cavalleria)} cavalieri, morale ${esc(a.morale)}` +
       (a.destinazione ? ` → ${esc(a.destinazione)}` : '') +
       (a.inBattaglia ? ' <span class="guerra">in battaglia</span>' : '') +
+      (a.logoramento ? ` <span class="guerra" title="Fame e malattie in terra nemica: rientra in terre tue o alleate">logoramento ${esc(a.logoramento)}%/mese</span>` : '') +
       `</span><button data-azione="seleziona-esercito" data-id="${esc(a.id)}" title="Seleziona questo esercito e centra la mappa su di lui">Seleziona</button></div>`).join('') +
     '<p class="muto">Clic sul soldatino per selezionarlo, Maiuscolo+clic o Maiuscolo+trascina per sceglierne più d\'uno, clic destro sulla destinazione.</p>';
 }
