@@ -44,6 +44,7 @@ export function battleModifier(game, prov, side) {
   let m = (t.battaglia || 0) + difficultyOf(game, owner).dado;
   const controlla = side.some(a => a.owner === prov.controller);
   if (controlla) m += c.terreno[prov.terreno];
+  if (side.some(a => a.owner === prov.owner && a.owner === prov.controller)) m += c.difesaCasa ?? 0; // in casa propria
   if (prov.terreno === 'montagna') m += t.montagna || 0;
   if (n.stabilita >= c.stabilitaDado) m += 1;
   else if (n.stabilita <= -c.stabilitaDado) m -= 1;
@@ -72,8 +73,10 @@ export function battleDay(game, provId, sideA, sideB) {
   const sA = strength(sideA), sB = strength(sideB);
   const rA = rollD10(game) + battleModifier(game, prov, sideA) + 1;
   const rB = rollD10(game) + battleModifier(game, prov, sideB) + 1;
-  applyLosses(sideB, sA * rA * c.perdite, rA * c.morale * clamp(sA / Math.max(1, sB), 0.5, 2));
-  applyLosses(sideA, sB * rB * c.perdite, rB * c.morale * clamp(sB / Math.max(1, sA), 0.5, 2));
+  // il vantaggio del numero sul morale cresce piano e si ferma al doppio
+  const numero = r => clamp(r, 0.5, 2) ** (c.esponenteNumero ?? 1);
+  applyLosses(sideB, sA * rA * c.perdite, rA * c.morale * numero(sA / Math.max(1, sB)));
+  applyLosses(sideA, sB * rB * c.perdite, rB * c.morale * numero(sB / Math.max(1, sA)));
   const beaten = side => side.every(a => a.morale <= 0 || a.fanteria + a.cavalleria < c.minimoUomini);
   const aLost = beaten(sideA), bLost = beaten(sideB);
   if (!aLost && !bLost) return null;

@@ -61,11 +61,11 @@ test('ritirata impossibile: l\'esercito si scioglie', () => {
 
 test('ritirata verso la provincia propria sicura più vicina', () => {
   const { g } = setup();
-  createArmy(g, 'roma', 'c', 6000, 0);
-  const v = createArmy(g, 'volsci', 'c', 3000, 0);
+  createArmy(g, 'roma', 'b', 6000, 0); // i Volsci invadono la terra di Roma e perdono
+  const v = createArmy(g, 'volsci', 'b', 3000, 0);
   fight(g);
   if (g.eserciti[v.id]) {
-    assert.equal(v.prov, 'f');
+    assert.equal(v.prov, 'c');
     assert.equal(v.morale, 0);
   }
 });
@@ -126,4 +126,32 @@ test('ripiego: solo verso una provincia sicura che si può raggiungere', () => {
   declareWar(g, 'roma', 'siculi'); // non confinano: per tornare bisogna passare dai volsci, che non sono in guerra
   createArmy(g, 'roma', 'g', 3000, 0);
   assert.equal(applyCommand(g, { tipo: 'ripiega', nazione: 'roma', provincia: 'g' }).motivo, 'nessuna provincia sicura raggiungibile');
+});
+
+test('il numero conta meno: con il 30% in più in casa del nemico, il difensore vince spesso', () => {
+  let difensore = 0, attaccante = 0;
+  for (let seed = 1; seed <= 200; seed++) {
+    const { g } = setup(seed);
+    createArmy(g, 'volsci', 'b', 6500, 0); // in collina, terra di Roma
+    createArmy(g, 'roma', 'b', 5000, 0);
+    if (fight(g)?.vincitore === 'roma') difensore++;
+    const h = setup(seed).g;
+    createArmy(h, 'volsci', 'b', 12500, 0); // con 2,5 volte gli uomini vince quasi sempre
+    createArmy(h, 'roma', 'b', 5000, 0);
+    if (fight(h)?.vincitore === 'volsci') attaccante++;
+  }
+  assert.ok(difensore / 200 >= 0.4, `il difensore ha vinto ${difensore}/200`);
+  assert.ok(attaccante / 200 >= 0.85, `l'attaccante forte ha vinto ${attaccante}/200`);
+});
+
+test('chi difende in casa propria ha un bonus al dado', async () => {
+  const { battleModifier } = await import('../public/js/sim/combat.js');
+  const { g } = setup();
+  const r = createArmy(g, 'roma', 'b', 5000, 0), v = createArmy(g, 'volsci', 'b', 5000, 0);
+  assert.equal(g.balance.combattimento.difesaCasa, 1.5);
+  const prima = [battleModifier(g, g.province.b, [r]), battleModifier(g, g.province.b, [v])];
+  g.balance = structuredClone(g.balance);
+  g.balance.combattimento.difesaCasa = 0;
+  assert.equal(prima[0] - battleModifier(g, g.province.b, [r]), 1.5); // Roma in casa sua
+  assert.equal(prima[1] - battleModifier(g, g.province.b, [v]), 0); // i Volsci no
 });
