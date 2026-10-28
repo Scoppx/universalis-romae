@@ -154,6 +154,7 @@ export function provinceInfo(game, id, g) {
     influenza: influence(game, id),
     assimilazione: p.cultura !== game.nazioni[p.owner].cultura ? Math.floor(p.assimilazione) : null,
     colonia: colonyView(game, p),
+    integrazione: p.integrazione ? dateFromDay(p.integrazione.fine).year : null,
     azioni: g && p.owner === g ? {
       colonia: { costo: colonyCost(game, id), uomini: game.balance.cultura.coloniaUomini, motivo: checkColony(game, g, id) },
       fortifica: { costo: fortCost(game, id), motivo: checkFortify(game, g, id) }

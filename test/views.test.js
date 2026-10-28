@@ -520,7 +520,7 @@ test('diplomazia: integra e libera per i tuoi federati, notizie', () => {
   g.nazioni.volsci.foedusDal = 0;
   const d = V.diplomacyView(g, 'roma').find(x => x.id === 'volsci');
   assert.equal(d.stato, 'federato');
-  assert.equal(d.azioni.integra, 'foedus da troppo poco: ancora 10 anni');
+  assert.equal(d.azioni.integra, 'foedus da troppo poco: ancora 20 anni');
   assert.equal(d.azioni.libera, null);
   assert.equal(d.costoIntegrazione, 20);
   assert.equal(V.diplomacyView(g, 'roma').find(x => x.id === 'latini').azioni.libera, 'non è tuo federato');

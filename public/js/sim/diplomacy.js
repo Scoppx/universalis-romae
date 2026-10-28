@@ -419,6 +419,7 @@ export function integrate(game, P, f) {
     p.owner = P;
     p.controller = P;
     p.assedio = null;
+    p.integrazione = { da: f, fine: game.day + game.balance.foedus.anniInIntegrazione * 365 }; // anni a rischio di rivolta
   }
   for (const a of Object.values(game.eserciti)) if (a.owner === f) { a.owner = P; a.percorso = []; } // i suoi soldati passano al protettore
   log(game, { tipo: 'integrazione', nazione: P, federato: f });

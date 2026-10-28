@@ -381,13 +381,13 @@ test('coalizione: si scioglie se l\'infamia scende; chi ha troppa infamia non ne
   assert.equal(h.coalizioni?.roma, undefined);
 });
 
-test('foedus: integrare il federato dopo 10 anni con buone relazioni e denari, oppure liberarlo', () => {
+test('foedus: integrare il federato dopo 20 anni con buone relazioni e denari, oppure liberarlo', () => {
   const g = makeGame();
   g.nazioni.volsci.protettore = 'roma';
   g.nazioni.volsci.foedusDal = 0;
   assert.equal(checkIntegrate(g, 'latini', 'volsci'), 'non è tuo federato');
-  assert.equal(checkIntegrate(g, 'roma', 'volsci'), 'foedus da troppo poco: ancora 10 anni');
-  g.day = 10 * 365;
+  assert.equal(checkIntegrate(g, 'roma', 'volsci'), 'foedus da troppo poco: ancora 20 anni');
+  g.day = 20 * 365;
   assert.match(checkIntegrate(g, 'roma', 'volsci'), /^relazione troppo bassa/);
   changeRelation(g, 'roma', 'volsci', 150);
   const costo = integrationCost(g, 'volsci');

@@ -21,6 +21,7 @@ export function provinceHtml(v) {
     ['Cultura', v.cultura], ['Terreno', v.terreno], ['Tasse', v.tasse], ['Uomini', v.uomini], ['Fortificazione', v.fort],
     ['Malcontento', `${v.malcontento}/10`],
     ...(v.influenza?.valore > 0 ? [['Influenza', `${v.influenza.valore} a sfavore — ${v.influenza.cause.join(', ')}`]] : []), ...(v.assimilazione !== null && v.assimilazione !== undefined ? [['Assimilazione', `${v.assimilazione}%`]] : []),
+    ...(v.integrazione ? [['In integrazione', `fino al ${v.integrazione} a.C.`]] : []),
     ...(v.colonia ? [['Colonia', v.colonia.pronta === null ? 'pronta' : `${v.colonia.progresso}% (pronta nel ${v.colonia.pronta} a.C.)`]] : [])];
   const eserciti = v.eserciti.length
     ? v.eserciti.map(e => `<div class="riga"><span>${esc(e.nazione)}: ${esc(e.uomini)} uomini, morale ${esc(e.morale)}</span>` +

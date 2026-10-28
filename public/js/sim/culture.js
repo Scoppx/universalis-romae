@@ -3,7 +3,7 @@ import { clamp, log, sliderOf, RIBELLI, createArmy, newId, bordersNation, provin
 import { nextRandom } from './rng.js';
 import { initDiplomacy } from './diplomacy.js';
 import { initGovernment } from './government.js';
-import { checkSurvival, sendStrandedHome, atWar } from './war.js';
+import { checkSurvival, sendStrandedHome, atWar, addClaims } from './war.js';
 import { initAmbitions } from './ambitions.js';
 import { influence } from './influence.js';
 
@@ -17,6 +17,7 @@ export function initCulture(game) {
     p.assimilazioneDi ??= p.owner;
     p.colonia ??= null;
     p.coloniaProgresso ??= p.colonia ? 100 : null; // le colonie dei salvataggi vecchi sono già pronte
+    p.integrazione ??= null; // { da: federato, fine: giorno } per le province di un federato integrato
     p.ribelliDal ??= null;
     p.assedio ??= null; // { nazione, punti } mentre qualcuno la assedia
   }
@@ -61,6 +62,7 @@ export function malcontent(game, provId) {
   m += Math.max(0, -n.stabilita);
   m -= sliderOf(game, p.owner).governo * game.balance.slider.malcontentoAccentramento;
   if (hasColony(p)) m -= c.malcontentoColonia;
+  if (p.integrazione) m += game.balance.foedus.malcontentoIntegrazione;
   m += influence(game, provId).valore;
   return clamp(Math.round(m * 10) / 10, 0, 10);
 }
@@ -180,11 +182,29 @@ export function spawnNation(game, provId) {
 }
 
 // Un anno in mano ai ribelli: la provincia va al popolo vivo della sua cultura che vi confina, o a un popolo nuovo.
+// Un popolo sparito torna in vita in una provincia (federato integrato che si ribella; Cartagine con i Fenici).
+export function revivePeople(game, id, provId, vecchio = game.province[provId].owner) {
+  const n = game.nazioni[id], p = game.province[provId], b = game.balance;
+  Object.assign(n, { vivo: true, capitale: provId, alleati: [], protettore: null, tributo: null, obiettivo: null,
+    tesoro: p.tasse * b.economia.tasseMese * b.inizio.tesoroMesi, uomini: 0, stabilita: 0 });
+  initDiplomacy(game);
+  initGovernment(game);
+  initAmbitions(game);
+  log(game, { tipo: 'rinascita', nazione: id, prov: provId, da: vecchio });
+}
+
 export function independence(game, provId) {
   const p = game.province[provId], vecchio = p.owner;
-  const fratelli = game.ordine.filter(id => id !== vecchio && game.nazioni[id].vivo &&
+  // una provincia in integrazione torna al suo federato, che rinasce se era sparito
+  const federato = p.integrazione && game.nazioni[p.integrazione.da] ? p.integrazione.da : null;
+  if (federato && !game.nazioni[federato].vivo) revivePeople(game, federato, provId, vecchio);
+  const fratelli = federato ? [federato] : game.ordine.filter(id => id !== vecchio && game.nazioni[id].vivo &&
     game.nazioni[id].cultura === p.cultura && p.vicini.some(v => game.province[v].owner === id));
   const nuovo = fratelli[0] ?? spawnNation(game, provId);
+  p.integrazione = null;
+  if (federato) {
+    addClaims(game, federato, Object.values(game.province).filter(q => q.integrazione?.da === federato && q.owner !== federato).map(q => q.id));
+  }
   p.owner = nuovo;
   p.controller = nuovo;
   p.ribelliDal = null;
@@ -215,6 +235,10 @@ export function monthlyCulture(game) {
     const p = game.province[id], n = game.nazioni[p.owner];
     if (!n.vivo) continue;
     if (p.assimilazioneDi !== p.owner) { p.assimilazione = 0; p.assimilazioneDi = p.owner; }
+    if (p.integrazione && game.day >= p.integrazione.fine) {
+      p.integrazione = null;
+      log(game, { tipo: 'integrata', prov: id, nazione: p.owner });
+    }
     if (p.cultura !== n.cultura && p.controller === p.owner) {
       p.assimilazione = Math.min(100, p.assimilazione + assimilationRate(game, id));
       if (p.assimilazione >= 100 - 1e-9) {

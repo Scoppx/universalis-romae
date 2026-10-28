@@ -25,13 +25,14 @@ function passi(game, owner, provId, soloSue) {
 
 export function influence(game, provId) {
   const p = game.province[provId], owner = p.owner, n = game.nazioni[owner];
-  if (!n || p.cultura === n.cultura) return { valore: 0, cause: [] };
+  const da = p.integrazione?.da ?? null; // una provincia in integrazione è straniera anche se della stessa cultura
+  if (!n || (p.cultura === n.cultura && !da)) return { valore: 0, cause: [] };
   const i = I(game), per = {};
   let stranieri = 0, tuoi = 0;
   for (const v of p.vicini) {
     const q = game.province[v];
     if (q.owner === owner) tuoi += 1;
-    else if (q.cultura === p.cultura) { stranieri += 1; per[q.owner] = (per[q.owner] ?? 0) + 1; }
+    else if (q.cultura === p.cultura || q.owner === da) { stranieri += 1; per[q.owner] = (per[q.owner] ?? 0) + 1; }
   }
   const staccata = passi(game, owner, provId, true) === Infinity;
   const distanza = passi(game, owner, provId, false);

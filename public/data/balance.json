@@ -223,7 +223,9 @@
     "massimo": 1
   },
   "foedus": {
-    "anniIntegrazione": 10,
+    "anniIntegrazione": 20,
+    "anniInIntegrazione": 20,
+    "malcontentoIntegrazione": 2,
     "relazioneIntegrazione": 100,
     "costoPerTassa": 10,
     "infamia": 0.5,
