@@ -23,6 +23,7 @@ const rivincita = () => {
 test('rivincita: chi rivendica cerca alleati tra i nemici del vincitore', () => {
   const g = rivincita();
   changeRelation(g, 'latini', 'roma', -150);
+  g.nazioni.latini.relazioni.volsci = 50; // i Latini accetterebbero
   assert.deepEqual(diplomacyInitiatives(g, 'volsci'), [{ tipo: 'proponi', nazione: 'volsci', genere: 'alleanza', verso: 'latini' }]);
   const h = rivincita(); // nessun nemico di Roma: niente alleanza di rivincita
   assert.ok(!diplomacyInitiatives(h, 'volsci').some(c => c.genere === 'alleanza' && c.verso === 'latini'));

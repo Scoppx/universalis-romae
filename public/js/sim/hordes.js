@@ -72,12 +72,15 @@ export function hordeTriggers(game) {
       .sort((a, b) => per[b] - per[a] || (a < b ? -1 : 1))[0];
     return chi && tot > 0 ? { chi, quota: per[chi] / tot } : null;
   };
+  // la zona conta solo per chi è forte anche in Italia: dominare il proprio angolo del nord non basta
+  const tutte = Object.values(game.province), totale = tutte.reduce((s, p) => s + p.tasse, 0);
+  const inItalia = id => tutte.filter(p => p.owner === id).reduce((s, p) => s + p.tasse, 0) / totale;
   for (const k of restano) {
     const zona = (conf[k].zona ?? [conf[k].regione]).flatMap(r => game.ambizioni.regioni[r]?.province ?? []).map(id => game.province[id]);
     const f = forte(zona);
-    if (f && f.quota >= o.quotaZona) return activateHorde(game, k, f.chi);
+    if (f && f.quota >= o.quotaZona && inItalia(f.chi) >= (o.quotaItaliaZona ?? 0)) return activateHorde(game, k, f.chi);
   }
-  const f = forte(Object.values(game.province));
+  const f = forte(tutte);
   if (f && f.quota >= o.quotaItalia) return activateHorde(game, restano[0], f.chi);
   return null;
 }

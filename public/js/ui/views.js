@@ -2,7 +2,7 @@
 import { formatDate, dateFromDay, MONTH_NAMES } from '../sim/calendar.js';
 import { maxManpower, armiesOf, bordersNation, governmentOf, sliderOf, power, provincesOf, isHorde } from '../sim/state.js';
 import { checkSlider } from '../sim/government.js';
-import { malcontent, hasColony, colonyYears, colonyCost, checkColony, fortCost, checkFortify, overextension } from '../sim/culture.js';
+import { malcontent, hasColony, colonyYears, garrisoned, inIntegration, colonyCost, checkColony, fortCost, checkFortify, overextension } from '../sim/culture.js';
 import { eventDef, describeEffects } from '../sim/events.js';
 import { nearestSafe, nearestSafeReachable, checkRetreat } from '../sim/combat.js';
 import { garrison, siegeInfo, assaultChance, checkAssault } from '../sim/siege.js';
@@ -127,8 +127,9 @@ function colonyView(game, p) {
   if (p.colonia === null || p.colonia !== p.owner) return null;
   const progresso = Math.floor(p.coloniaProgresso ?? 100);
   if (progresso >= 100) return { progresso: 100, pronta: null };
+  const rischio = !garrisoned(game, p.id) ? 'senza guarnigione' : game.nazioni[p.owner].stabilita < 0 ? 'stabilità negativa' : null;
   const mesi = (100 - p.coloniaProgresso) / (100 / (colonyYears(game, p.id) * 12));
-  return { progresso, pronta: dateFromDay(game.day + Math.round(mesi * 365 / 12)).year };
+  return { progresso, pronta: dateFromDay(game.day + Math.round(mesi * 365 / 12)).year, rischio };
 }
 
 export function provinceInfo(game, id, g) {
@@ -151,10 +152,10 @@ export function provinceInfo(game, id, g) {
     popolo: g && p.owner !== g && game.ordine.includes(p.owner) && game.nazioni[p.owner].vivo && bordersNation(game, g, p.owner)
       ? { id: p.owner, nome: nome(game, p.owner), motivo: motivoGuerra(game, g, p.owner) } : null,
     malcontento: malcontent(game, id),
-    influenza: influence(game, id),
+    influenza: p.owner === g ? influence(game, id) : null, // le cause parlano al padrone ("il tuo territorio")
     assimilazione: p.cultura !== game.nazioni[p.owner].cultura ? Math.floor(p.assimilazione) : null,
     colonia: colonyView(game, p),
-    integrazione: p.integrazione ? dateFromDay(p.integrazione.fine).year : null,
+    integrazione: inIntegration(p) ? dateFromDay(p.integrazione.fine).year : null,
     azioni: g && p.owner === g ? {
       colonia: { costo: colonyCost(game, id), uomini: game.balance.cultura.coloniaUomini, motivo: checkColony(game, g, id) },
       fortifica: { costo: fortCost(game, id), motivo: checkFortify(game, g, id) }

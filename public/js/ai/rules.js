@@ -128,13 +128,21 @@ export function ultimatumDecision(game, id) {
   return prov ? [{ tipo: 'proponi', nazione: id, genere: 'ultimatum', verso: best.id, provincia: prov.id }] : [];
 }
 
+// Un'alleanza si accetta con relazione sufficiente; con un nemico comune più forte si chiude un occhio.
+export function acceptsAlliance(game, chi, da) {
+  const comune = game.ordine.some(x => x !== chi && x !== da && game.nazioni[x].vivo &&
+    relation(game, chi, x) < 0 && relation(game, da, x) < 0 && power(game, x) > power(game, chi));
+  const sconto = comune ? game.balance.ambizioni?.alleanzaSconto ?? 0 : 0;
+  return relation(game, chi, da) >= game.balance.diplomazia.alleanzaMinRelazione - sconto;
+}
+
 // Chi rivendica terre altrui cerca un alleato tra i nemici di chi le tiene: prima chi rivendica anche lui, poi chi
 // lo odia di più.
 function revengeAlly(game, id) {
   for (const x of game.ordine) {
     if (!game.nazioni[x].vivo || !claimsOn(game, id, x).length) continue;
     const ok = o => o !== id && o !== x && game.nazioni[o].vivo && game.ordine.includes(o) &&
-      relation(game, o, x) < 0 && !checkProposal(game, id, 'alleanza', o);
+      relation(game, o, x) < 0 && !checkProposal(game, id, 'alleanza', o) && acceptsAlliance(game, o, id); // solo chi direbbe sì
     const scelto = game.ordine.filter(ok).sort((a, b) =>
       Number(claimsOn(game, b, x).length > 0) - Number(claimsOn(game, a, x).length > 0) ||
       relation(game, a, x) - relation(game, b, x) || (a < b ? -1 : 1))[0];
@@ -280,14 +288,7 @@ export function answerProposals(game, id) {
           (p.termini.province.length === 0 && !p.termini.denari && game.day - war.inizio >= ia.stanchezzaAnni * 365); // stanchezza: solo la pace bianca
         break;
       }
-      case 'alleanza': {
-        // con un nemico comune più forte si chiude un occhio sulla relazione
-        const comune = game.ordine.some(x => x !== id && x !== p.da && game.nazioni[x].vivo &&
-          relation(game, id, x) < 0 && relation(game, p.da, x) < 0 && power(game, x) > power(game, id));
-        const sconto = comune ? game.balance.ambizioni?.alleanzaSconto ?? 0 : 0;
-        accetta = relation(game, id, p.da) >= d.alleanzaMinRelazione - sconto;
-        break;
-      }
+      case 'alleanza': accetta = acceptsAlliance(game, id, p.da); break;
       case 'foedus': accetta = relation(game, id, p.da) >= d.foedusMinRelazione; break;
       case 'tributo': accetta = power(game, p.da) >= 2 * power(game, id); break;
       case 'ultimatum': accetta = power(game, p.da) >= d.ultimatumRapporto * forzaDifesa(game, id); break; // con i suoi alleati

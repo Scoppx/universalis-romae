@@ -23,6 +23,11 @@ export function initCulture(game) {
   }
 }
 
+// Una provincia è in integrazione solo finché resta al protettore che l'ha integrata.
+export function inIntegration(p) {
+  return Boolean(p.integrazione) && p.owner === (p.integrazione.a ?? p.owner);
+}
+
 // Una colonia conta solo per chi l'ha fondata, possiede ancora la provincia e l'ha portata a termine.
 export function hasColony(p) {
   return p.colonia !== null && p.colonia === p.owner && (p.coloniaProgresso ?? 100) >= 100;
@@ -62,7 +67,7 @@ export function malcontent(game, provId) {
   m += Math.max(0, -n.stabilita);
   m -= sliderOf(game, p.owner).governo * game.balance.slider.malcontentoAccentramento;
   if (hasColony(p)) m -= c.malcontentoColonia;
-  if (p.integrazione) m += game.balance.foedus.malcontentoIntegrazione;
+  if (inIntegration(p)) m += game.balance.foedus.malcontentoIntegrazione;
   m += influence(game, provId).valore;
   return clamp(Math.round(m * 10) / 10, 0, 10);
 }
@@ -196,14 +201,22 @@ export function revivePeople(game, id, provId, vecchio = game.province[provId].o
 export function independence(game, provId) {
   const p = game.province[provId], vecchio = p.owner;
   // una provincia in integrazione torna al suo federato, che rinasce se era sparito
-  const federato = p.integrazione && game.nazioni[p.integrazione.da] ? p.integrazione.da : null;
-  if (federato && !game.nazioni[federato].vivo) revivePeople(game, federato, provId, vecchio);
+  const federato = inIntegration(p) && game.nazioni[p.integrazione.da] && p.integrazione.da !== vecchio ? p.integrazione.da : null;
+  const rinato = Boolean(federato) && !game.nazioni[federato].vivo;
+  if (rinato) {
+    revivePeople(game, federato, provId, vecchio);
+    // se ne va arrabbiato: niente foedus di nuovo con chi l'aveva integrato
+    for (const [a, b] of [[federato, vecchio], [vecchio, federato]]) {
+      game.nazioni[a].relazioni[b] = Math.min(game.nazioni[a].relazioni[b] ?? 0, 0);
+    }
+  }
   const fratelli = federato ? [federato] : game.ordine.filter(id => id !== vecchio && game.nazioni[id].vivo &&
     game.nazioni[id].cultura === p.cultura && p.vicini.some(v => game.province[v].owner === id));
   const nuovo = fratelli[0] ?? spawnNation(game, provId);
+  const popoloNuovo = !fratelli.length || rinato;
   p.integrazione = null;
   if (federato) {
-    addClaims(game, federato, Object.values(game.province).filter(q => q.integrazione?.da === federato && q.owner !== federato).map(q => q.id));
+    addClaims(game, federato, Object.values(game.province).filter(q => inIntegration(q) && q.integrazione.da === federato && q.owner !== federato).map(q => q.id));
   }
   p.owner = nuovo;
   p.controller = nuovo;
@@ -216,13 +229,13 @@ export function independence(game, provId) {
     if (a.prov === provId && a.owner === RIBELLI) {
       a.owner = nuovo;
       a.percorso = [];
-      if (!fratelli.length) { // un popolo appena nato parte con un esercito più grande
+      if (popoloNuovo) { // un popolo appena nato (o rinato) parte con un esercito più grande
         a.fanteria = Math.round(a.fanteria * game.balance.nuoviPopoli.esercito);
         a.cavalleria = Math.round(a.cavalleria * game.balance.nuoviPopoli.esercito);
       }
     }
   }
-  if (!fratelli.length) protectNewborn(game, nuovo); // l'indipendenza è riconosciuta: qualche anno di tregua
+  if (popoloNuovo) protectNewborn(game, nuovo); // l'indipendenza è riconosciuta: qualche anno di tregua
   log(game, { tipo: 'indipendenza', prov: provId, da: vecchio, a: nuovo });
   checkSurvival(game);
   sendStrandedHome(game);
@@ -235,6 +248,7 @@ export function monthlyCulture(game) {
     const p = game.province[id], n = game.nazioni[p.owner];
     if (!n.vivo) continue;
     if (p.assimilazioneDi !== p.owner) { p.assimilazione = 0; p.assimilazioneDi = p.owner; }
+    if (p.integrazione && !inIntegration(p)) p.integrazione = null; // ha cambiato padrone
     if (p.integrazione && game.day >= p.integrazione.fine) {
       p.integrazione = null;
       log(game, { tipo: 'integrata', prov: id, nazione: p.owner });

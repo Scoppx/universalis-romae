@@ -25,7 +25,8 @@ function passi(game, owner, provId, soloSue) {
 
 export function influence(game, provId) {
   const p = game.province[provId], owner = p.owner, n = game.nazioni[owner];
-  const da = p.integrazione?.da ?? null; // una provincia in integrazione è straniera anche se della stessa cultura
+  // una provincia in integrazione (ancora del protettore) è straniera anche se della stessa cultura
+  const da = p.integrazione && owner === (p.integrazione.a ?? owner) ? p.integrazione.da : null;
   if (!n || (p.cultura === n.cultura && !da)) return { valore: 0, cause: [] };
   const i = I(game), per = {};
   let stranieri = 0, tuoi = 0;

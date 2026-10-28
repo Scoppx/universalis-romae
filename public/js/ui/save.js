@@ -107,7 +107,7 @@ function validateGame(s, data) {
     if (p.assimilazione !== undefined && !(isNum(p.assimilazione) && p.assimilazione >= 0 && p.assimilazione <= 100)) return `provincia ${k}`;
     if (p.assimilazioneDi !== undefined && !attiva(p.assimilazioneDi)) return `provincia ${k}`;
     if (p.colonia !== undefined && p.colonia !== null && !attiva(p.colonia)) return `provincia ${k}`;
-    if (p.integrazione !== undefined && p.integrazione !== null && !(isObj(p.integrazione) && attiva(p.integrazione.da) && isInt(p.integrazione.fine))) return `provincia ${k}`;
+    if (p.integrazione !== undefined && p.integrazione !== null && !(isObj(p.integrazione) && attiva(p.integrazione.da) && isInt(p.integrazione.fine) && (p.integrazione.a === undefined || attiva(p.integrazione.a)))) return `provincia ${k}`;
     if (p.coloniaProgresso !== undefined && p.coloniaProgresso !== null && !(isNum(p.coloniaProgresso) && p.coloniaProgresso >= 0 && p.coloniaProgresso <= 100)) return `provincia ${k}`;
     if (p.ribelliDal !== undefined && p.ribelliDal !== null && !(isInt(p.ribelliDal) && p.ribelliDal >= 0)) return `provincia ${k}`;
     if (p.assedio !== undefined && p.assedio !== null && !(isObj(p.assedio) && nazione(p.assedio.nazione) && isNum(p.assedio.punti) && p.assedio.punti >= 0 && p.assedio.punti <= 100)) return `provincia ${k}`;

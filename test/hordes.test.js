@@ -210,11 +210,11 @@ import { hordeTriggers, hordeTook } from '../public/js/sim/hordes.js';
 const gallica = () => createGame({ ...loadData(), seed: 1 });
 const prendi = (g, chi, ids) => { for (const id of ids) { g.province[id].owner = chi; g.province[id].controller = chi; } };
 const NORD = new Set(['orda_insubri', 'orda_boi', 'orda_senoni'].flatMap(r => loadData().ambizioni.regioni[r].province));
-const italiaRomana = g => { // il 30% delle tasse d'Italia a Roma, tutto fuori dal nord
+const italiaRomana = (g, quota = 0.3) => { // una quota delle tasse d'Italia a Roma, tutto fuori dal nord
   const tot = Object.values(g.province).reduce((s, p) => s + p.tasse, 0);
   let roma = provincesOf(g, 'roma').reduce((s, p) => s + p.tasse, 0);
   for (const p of Object.values(g.province).sort((a, b) => (a.id < b.id ? -1 : 1))) {
-    if (roma >= tot * 0.3) break;
+    if (roma >= tot * quota) break;
     if (NORD.has(p.id) || p.owner === 'roma') continue;
     prendi(g, 'roma', [p.id]); roma += p.tasse;
   }
@@ -227,9 +227,10 @@ test('Galli dinamici: senza nessuno troppo forte non scende nessuno', () => {
   assert.ok(g.ambizioni.orde.boi.zona.includes('orda_senoni'));
 });
 
-test('Galli dinamici: il 40% della zona dei Boi fa scendere i Boi, che puntano prima su Roma', () => {
+test('Galli dinamici: il 60% della zona dei Boi fa scendere i Boi, che puntano prima su Roma', () => {
   const g = gallica();
-  prendi(g, 'roma', [...g.ambizioni.regioni.orda_senoni.province, 'ateste', 'faesulae']);
+  prendi(g, 'roma', [...g.ambizioni.regioni.orda_senoni.province, 'ateste', 'faesulae', 'felsina', 'mutina', 'spina']);
+  italiaRomana(g, 0.2); // e forte anche in Italia (sotto il 30%)
   hordeTriggers(g);
   assert.equal(g.nazioni.boi?.vivo, true);
   assert.ok(g.dormienti.insubri); // la zona degli Insubri non è sopra soglia
@@ -253,7 +254,7 @@ test('Galli dinamici: il 30% d\'Italia fa scendere la prima orda; una sola al me
   assert.ok(g.dormienti.boi && g.dormienti.senoni);
   const h = gallica();
   italiaRomana(h);
-  prendi(h, 'roma', [...h.ambizioni.regioni.orda_senoni.province, 'ateste', 'faesulae']); // anche la zona dei Boi
+  prendi(h, 'roma', [...h.ambizioni.regioni.orda_senoni.province, 'ateste', 'faesulae', 'felsina', 'mutina', 'spina']); // anche la zona dei Boi
   h.log = [];
   hordeTriggers(h);
   assert.equal(h.log.filter(e => e.tipo === 'orda').length, 1);

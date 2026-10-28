@@ -71,7 +71,7 @@ test('rivendicazioni nella diplomazia e nella conferma di guerra', async () => {
   makePeace(g, guerra, 'roma', { province: ['c'] });
   const volsci = V.diplomacyView(g, 'roma').find(d => d.id === 'volsci');
   assert.deepEqual(volsci.rivendicazioni, { loro: [{ nome: 'C', fino: 703 }], mie: [] });
-  assert.match(H.diplomaziaHtml(V.diplomacyView(g, 'roma')), /<\/div><div class="muto">volsci rivendicano: C \(fino al 703 a\.C\.\)/);
+  assert.match(H.diplomaziaHtml(V.diplomacyView(g, 'roma')), /<\/div><div class="muto">Rivendicazioni di volsci: C \(fino al 703 a\.C\.\)/);
   g.day += 11 * 365;
   const conferma = V.warConfirmView(g, 'volsci', 'roma');
   assert.equal(conferma.costo, 'Hai una rivendicazione su C: nessun costo di stabilità.');

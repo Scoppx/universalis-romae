@@ -35,7 +35,7 @@ test('integrazione: per 20 anni le province sono a rischio, anche della stessa c
   const g = federati();
   assert.equal(malcontent(g, 'd'), 0);
   assert.deepEqual(applyCommand(g, { tipo: 'integra', nazione: 'roma', verso: 'latini' }), { ok: true });
-  assert.deepEqual(g.province.d.integrazione, { da: 'latini', fine: ANNI + ANNI });
+  assert.deepEqual(g.province.d.integrazione, { da: 'latini', a: 'roma', fine: ANNI + ANNI });
   assert.equal(malcontent(g, 'd'), g.balance.foedus.malcontentoIntegrazione);
   g.day = ANNI + ANNI;
   g.log = [];
