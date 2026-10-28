@@ -1,6 +1,6 @@
 // Diplomazia: relazioni, ambascerie, alleanze, foedus, tributi, ultimatum, pretesti, coalizioni, chiamate alle armi.
 import { clamp, newId, log, bordersNation, provincesOf, power, maxManpower, governmentOf, difficultyOf, neighborsOf, isHorde } from './state.js';
-import { atWar, sideOf, enemiesOf, inTruce, checkSurvival, sendStrandedHome, checkWar, hasPretext, startWar } from './war.js';
+import { atWar, sideOf, enemiesOf, inTruce, checkSurvival, sendStrandedHome, checkWar, hasPretext, startWar, addClaims, dropClaim } from './war.js';
 import { monthlyIncome, monthlyManpower } from './economy.js';
 
 const D = game => game.balance.diplomazia;
@@ -20,6 +20,7 @@ export function initDiplomacy(game) {
     n.protettore ??= null;
     n.tributo ??= null;
     n.pretesti ??= {};
+    n.rivendicazioni ??= {}; // province perse che si vogliono riprendere: { [prov]: giorno di scadenza }
     n.ambascerie ??= {};
     n.ultimatumInviati ??= {};
     n.ultimatumAccettati ??= {}; // a chi ha già ceduto una provincia per ultimatum, e quando
@@ -195,6 +196,8 @@ export function answerDiplomatic(game, p, accetta) {
     changeRelation(game, p.da, p.a, u.relazioneBersaglio);
     for (const v of neighborsOf(game, p.a)) if (v !== p.da && game.nazioni[v]?.vivo && game.ordine.includes(v)) changeRelation(game, v, p.da, u.relazioneVicini);
     A.ultimatumAccettati[p.a] = game.day;
+    addClaims(game, p.a, [prov.id]);
+    dropClaim(game, p.da, prov.id);
     prov.owner = p.da;
     prov.controller = p.da;
     checkSurvival(game);

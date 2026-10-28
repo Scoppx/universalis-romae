@@ -80,6 +80,11 @@ function bottone(azione, id, testo, motivo, spiegazione = SPIEGA[azione]) {
   return `<button class="piccolo" data-azione="${azione}" data-id="${esc(id)}"${motivo ? ` disabled title="${esc(motivo)}"` : ` title="${esc(spiegazione ?? testo)}"`}>${esc(testo)}</button>`;
 }
 
+const elencoRiv = l => l.map(r => `${esc(r.nome)} (fino al ${esc(r.fino)} a.C.)`).join(', ');
+const rivendicazioni = d => !d.rivendicazioni ? '' :
+  (d.rivendicazioni.loro.length ? `<div class="muto">${esc(d.nome)} rivendicano: ${elencoRiv(d.rivendicazioni.loro)}</div>` : '') +
+  (d.rivendicazioni.mie.length ? `<div class="muto">Rivendichi: ${elencoRiv(d.rivendicazioni.mie)}</div>` : '');
+
 export function diplomaziaHtml(list, coalizione = null) {
   const avviso = coalizione ? `<div class="avviso-coalizione"><b>Coalizione contro di te</b>: ${coalizione.membri.map(esc).join(', ')}. ` +
     `Ti dichiarerà guerra il ${esc(coalizione.entro)} se la tua infamia resta sopra ${esc(coalizione.soglia)}; abbassala o migliora le relazioni con i membri.</div>` : '';
@@ -90,6 +95,7 @@ export function diplomaziaHtml(list, coalizione = null) {
       `${d.tregua ? ` ${d.stato === 'tregua' ? '' : '· tregua '}${esc(d.tregua)}` : ''}` +
       `${d.coalizione ? ' · <span class="guerra">coalizione contro di te</span>' : ''}</span></span>` +
       `<span class="rel" title="relazione ${esc(d.relazione)}"><span style="width:${pct}%"></span></span></div>` +
+      rivendicazioni(d) +
       '<div class="comandi">' +
       bottone('ambasceria', d.id, 'Ambasceria', d.azioni.ambasceria) +
       (d.stato === 'alleato' ? bottone('rompi', d.id, 'Rompi alleanza', d.azioni.rompi)

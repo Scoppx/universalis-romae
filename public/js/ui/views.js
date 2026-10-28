@@ -7,7 +7,7 @@ import { eventDef, describeEffects } from '../sim/events.js';
 import { nearestSafe, nearestSafeReachable, checkRetreat } from '../sim/combat.js';
 import { garrison, siegeInfo, assaultChance, checkAssault } from '../sim/siege.js';
 import { monthlyIncome, monthlyUpkeep, stabilityCost } from '../sim/economy.js';
-import { atWar, inTruce, hasPretext, sideOf, enemiesOf, scoreFor, peaceCost, checkWar, maxCedibili, validTerms, annexable } from '../sim/war.js';
+import { claimsOn, atWar, inTruce, hasPretext, sideOf, enemiesOf, scoreFor, peaceCost, checkWar, maxCedibili, validTerms, annexable } from '../sim/war.js';
 import { attritionRate } from '../sim/armies.js';
 import { influence } from '../sim/influence.js';
 import { relation, coalition, checkProposal, checkEmbassy, allied, checkLeaveFoedus, warPreview, sogliaCoalizione, checkIntegrate, checkRelease, integrationCost, controOrda } from '../sim/diplomacy.js';
@@ -204,6 +204,11 @@ function motivoUltimatum(game, g, id) {
   return p ? checkProposal(game, g, 'ultimatum', id, { provincia: p.id }) ?? 'nessuna provincia da chiedere' : 'nessuna provincia da chiedere';
 }
 
+// Rivendicazioni di `a` sulle province di `b`, con l'anno (a.C.) in cui scadono.
+function claimView(game, a, b) {
+  return claimsOn(game, a, b).map(id => ({ nome: game.province[id].nome, fino: dateFromDay(game.nazioni[a].rivendicazioni[id]).year }));
+}
+
 export function diplomacyView(game, g) {
   const me = game.nazioni[g];
   const ostili = coalition(game, g);
@@ -221,6 +226,7 @@ export function diplomacyView(game, g) {
         id, nome: nome(game, id), relazione: relation(game, g, id), confina: bordersNation(game, g, id), stato,
         tregua: fineTregua(game, g, id),
         coalizione: ostili.includes(id),
+        rivendicazioni: { loro: claimView(game, id, g), mie: claimView(game, g, id) },
         costoIntegrazione: integrationCost(game, id),
         costoGuerra: hasPretext(game, g, id) ? 0 : game.balance.guerra.senzaPretesto,
         azioni: {
@@ -294,7 +300,8 @@ export function warConfirmView(game, g, target) {
     bersaglio: { id: target, nome: nome(game, target) }, errore: v.errore, nemici, miei,
     forzaNemici: nemici.reduce((s, x) => s + x.forza, 0),
     forzaMiei: miei.filter(x => x.conta).reduce((s, x) => s + x.forza, 0),
-    costo: v.pretesto ? 'Hai un pretesto: nessun costo di stabilità.' : `Senza pretesto: la stabilità scende da ${segno(v.stabilita.prima)} a ${segno(v.stabilita.dopo)}.`
+    costo: claimsOn(game, g, target).length ? `Hai una rivendicazione su ${claimsOn(game, g, target).map(id => game.province[id].nome).join(', ')}: nessun costo di stabilità.`
+      : v.pretesto ? 'Hai un pretesto: nessun costo di stabilità.' : `Senza pretesto: la stabilità scende da ${segno(v.stabilita.prima)} a ${segno(v.stabilita.dopo)}.`
   };
 }
 

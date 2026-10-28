@@ -95,6 +95,7 @@ function validateGame(s, data) {
       (n.orda.prima === null || provincia(n.orda.prima)))) return `popolo ${k}`;
     if (n.ambizioneRaggiunta !== undefined && n.ambizioneRaggiunta !== null && !isInt(n.ambizioneRaggiunta)) return `popolo ${k}`;
     if (n.ultimoSlider !== undefined && n.ultimoSlider !== null && !isInt(n.ultimoSlider)) return `popolo ${k}`;
+    if (n.rivendicazioni !== undefined && (!isObj(n.rivendicazioni) || !Object.entries(n.rivendicazioni).every(([q, v]) => provincia(q) && isInt(v)))) return `popolo ${k}`;
     for (const campo of ['pretesti', 'ambascerie', 'ultimatumInviati', 'ultimatumAccettati']) {
       if (n[campo] !== undefined && (!isObj(n[campo]) || !Object.entries(n[campo]).every(([o, v]) => attiva(o) && isInt(v)))) return `popolo ${k}`;
     }
