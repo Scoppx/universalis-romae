@@ -144,6 +144,17 @@ test('il numero conta meno: con il 30% in più in casa del nemico, il difensore 
   assert.ok(attaccante / 200 >= 0.85, `l'attaccante forte ha vinto ${attaccante}/200`);
 });
 
+test('in pianura, contro il 30% di uomini in più, chi difende in casa vince almeno 3 volte su 10', () => {
+  let roma = 0;
+  for (let seed = 1; seed <= 200; seed++) {
+    const { g } = setup(seed);
+    createArmy(g, 'volsci', 'a', 6500, 0); // a: pianura di Roma
+    createArmy(g, 'roma', 'a', 5000, 0);
+    if (fight(g)?.vincitore === 'roma') roma++;
+  }
+  assert.ok(roma / 200 >= 0.3, `Roma ha vinto ${roma}/200`);
+});
+
 test('chi difende in casa propria ha un bonus al dado', async () => {
   const { battleModifier } = await import('../public/js/sim/combat.js');
   const { g } = setup();

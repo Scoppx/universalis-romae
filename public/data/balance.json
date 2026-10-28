@@ -57,7 +57,7 @@
     },
     "stabilitaDado": 2,
     "ritirataPerdita": 0.1,
-    "esponenteNumero": 0.4,
+    "esponenteNumero": 0.25,
     "difesaCasa": 1.5,
     "rotta": 0.2
   },
