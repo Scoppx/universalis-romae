@@ -155,3 +155,14 @@ test('chi difende in casa propria ha un bonus al dado', async () => {
   assert.equal(prima[0] - battleModifier(g, g.province.b, [r]), 1.5); // Roma in casa sua
   assert.equal(prima[1] - battleModifier(g, g.province.b, [v]), 0); // i Volsci no
 });
+
+test('rotta: un esercito molto più grande vince anche in montagna contro chi difende in casa', () => {
+  let roma = 0;
+  for (let seed = 1; seed <= 100; seed++) {
+    const { g } = setup(seed);
+    createArmy(g, 'roma', 'c', 15000, 0);
+    createArmy(g, 'volsci', 'c', 3000, 0);
+    if (fight(g)?.vincitore === 'roma') roma++;
+  }
+  assert.ok(roma >= 90, `Roma ha vinto ${roma}/100`);
+});

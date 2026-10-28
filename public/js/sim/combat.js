@@ -78,7 +78,9 @@ export function battleDay(game, provId, sideA, sideB) {
   applyLosses(sideB, sA * rA * c.perdite, rA * c.morale * numero(sA / Math.max(1, sB)));
   applyLosses(sideA, sB * rB * c.perdite, rB * c.morale * numero(sB / Math.max(1, sA)));
   const beaten = side => side.every(a => a.morale <= 0 || a.fanteria + a.cavalleria < c.minimoUomini);
-  const aLost = beaten(sideA), bLost = beaten(sideB);
+  // rotta: chi resta con meno di una quota degli uomini nemici è travolto, qualunque sia il morale
+  const rotta = (side, altro) => men(side) < men(altro) * (c.rotta ?? 0);
+  const aLost = beaten(sideA) || rotta(sideA, sideB), bLost = beaten(sideB) || rotta(sideB, sideA);
   if (!aLost && !bLost) return null;
   // se cadono entrambe, perde chi ha meno uomini
   const loser = aLost && bLost ? (men(sideA) <= men(sideB) ? sideA : sideB) : (aLost ? sideA : sideB);
