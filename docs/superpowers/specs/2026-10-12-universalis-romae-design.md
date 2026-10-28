@@ -749,6 +749,30 @@ che riparte, Cartagine che non prende l'isola, orde che si stabiliscono) restano
   successivo; gli otto eventi storici una volta per partita.
 - "Stanno perdendo" (Sentino) = punteggio di guerra dei Sanniti ≤ −25.
 
+### Precisazioni dopo la lettura del costruttore (scelte mie)
+- **Misura del successo**: il bot conquistatore resta ingenuo come oggi (niente guarnigioni né colonie); obiettivo del
+  bench `node bench.js 489 10 conquistatore`: nessun seme arriva al 75% d'Italia prima di 350 anni (prima del
+  403 a.C.), cioè dopo l'arrivo dei Galli. Un giocatore bravo deve arrivarci verso il 300 a.C.; lo conferma la
+  partita dell'utente.
+- **Galli**: ogni orda ha il suo innesco, senza intervallo comune: scende quando un popolo ha almeno il 40% delle
+  tasse della sua regione o delle regioni padane confinanti, oppure almeno il 30% delle tasse d'Italia (in quel caso
+  arriva la prossima orda non ancora scesa, nell'ordine Insubri, Boi, Senoni); può scendere in qualunque anno; ogni
+  orda marcia sempre verso la sua regione. Se nessun innesco scatta, arriva entro la sua data storica (finestre di
+  oggi in `dormienti.json`). Dopo le tre orde non ne arrivano altre.
+- **Integrazione**: il rischio vale qualunque sia la cultura (anche la Lega latina integrata da Roma): le province
+  "in integrazione" hanno un malcontento in più per 20 anni. Una provincia in integrazione che si ribella e vince
+  torna al federato (che rinasce lì se era sparito); se il federato rinato riprende più della metà delle sue province,
+  l'integrazione è fallita e le restanti province in integrazione restano al protettore ma continuano il loro tempo.
+- **Rivendicazioni**: le ottiene solo chi perde province per pace o ultimatum, e il federato rinato su quelle sue
+  che il protettore tiene ancora; chi perde province per una rivolta non ne ottiene.
+- **Guarnigione**: conta solo per le colonie in formazione; serve un tuo esercito di almeno 1000 uomini fermo nella
+  provincia. La colonia in formazione ha una probabilità di rivolta in più, sommata a quella del malcontento.
+- **Obiettivo di guerra**: vale per le guerre dichiarate dall'IA per conquista; le guerre di rivincita puntano a tutte
+  le province rivendicate; le coalizioni della tappa 8a restano come sono; un difensore dell'IA che vince può chiedere
+  ciò che occupa, come oggi.
+- **Salvataggi vecchi**: si caricano; le colonie esistenti contano come pronte, le province valgono con le nuove
+  regole (un salvataggio con mezza Italia conquistata avrà rivolte). Per provare la tappa conviene una partita nuova.
+
 ### Lasciato a chi costruisce
 Le formule di influenza, logoramento e vantaggio numerico; come l'IA sceglie gli alleati della rivincita; i numeri
 in `balance.json` da tarare col bench; come mostrare l'influenza sulla mappa (se serve).
