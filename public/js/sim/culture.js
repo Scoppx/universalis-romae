@@ -5,6 +5,7 @@ import { initDiplomacy } from './diplomacy.js';
 import { initGovernment } from './government.js';
 import { checkSurvival, sendStrandedHome, atWar } from './war.js';
 import { initAmbitions } from './ambitions.js';
+import { influence } from './influence.js';
 
 const C = game => game.balance.cultura;
 const COLORI = ['#7a5c8e', '#4f7f6b', '#a0663a', '#5d6f9e', '#8e5a5a', '#6b8e3f', '#9e8a4f', '#4f8e8e'];
@@ -38,6 +39,7 @@ export function malcontent(game, provId) {
   m += Math.max(0, -n.stabilita);
   m -= sliderOf(game, p.owner).governo * game.balance.slider.malcontentoAccentramento;
   if (hasColony(p)) m -= c.malcontentoColonia;
+  m += influence(game, provId).valore;
   return clamp(Math.round(m * 10) / 10, 0, 10);
 }
 
@@ -46,7 +48,9 @@ export function assimilationRate(game, provId) {
   const p = game.province[provId], n = game.nazioni[p.owner];
   const base = 100 / (C(game).anniAssimilazione * 12);
   const leva = Math.max(0, 1 - sliderOf(game, p.owner).governo * game.balance.slider.assimilazioneAccentramento);
-  return base * (1 + (n.tratti.assimilazione || 0)) * leva * (hasColony(p) ? 2 : 1);
+  // l'influenza degli altri rallenta (al massimo ferma) l'assimilazione; una colonia pronta ne salva almeno metà
+  const fattore = 1 - influence(game, provId).valore / game.balance.influenza.massimo;
+  return base * (1 + (n.tratti.assimilazione || 0)) * leva * (hasColony(p) ? 2 * Math.max(0.5, fattore) : fattore);
 }
 
 export function colonyCost(game, provId) {

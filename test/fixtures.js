@@ -42,3 +42,10 @@ export const fixturePopoli = {
 export function makeGame(seed = 1, catalogo = []) {
   return createGame({ map: fixtureMap, popoli: fixturePopoli, balance, catalogo, seed });
 }
+
+// Toglie il peso dell'influenza (tappa 8d) ai test che misurano le altre parti del malcontento e dell'assimilazione.
+export function senzaInfluenza(g) {
+  g.balance = structuredClone(g.balance);
+  g.balance.influenza = { ...g.balance.influenza, vicinoStraniero: 0, vicinoTuo: 0, staccata: 0, perPasso: 0 };
+  return g;
+}

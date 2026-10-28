@@ -8,6 +8,7 @@ import { nearestSafe, nearestSafeReachable, checkRetreat } from '../sim/combat.j
 import { garrison, siegeInfo, assaultChance, checkAssault } from '../sim/siege.js';
 import { monthlyIncome, monthlyUpkeep, stabilityCost } from '../sim/economy.js';
 import { atWar, inTruce, hasPretext, sideOf, enemiesOf, scoreFor, peaceCost, checkWar, maxCedibili, validTerms, annexable } from '../sim/war.js';
+import { influence } from '../sim/influence.js';
 import { relation, coalition, checkProposal, checkEmbassy, allied, checkLeaveFoedus, warPreview, sogliaCoalizione, checkIntegrate, checkRelease, integrationCost, controOrda } from '../sim/diplomacy.js';
 import { ranking } from '../sim/score.js';
 import { ambitionOf, ambitionStatus, ambitionBonus } from '../sim/ambitions.js';
@@ -140,6 +141,7 @@ export function provinceInfo(game, id, g) {
     popolo: g && p.owner !== g && game.ordine.includes(p.owner) && game.nazioni[p.owner].vivo && bordersNation(game, g, p.owner)
       ? { id: p.owner, nome: nome(game, p.owner), motivo: motivoGuerra(game, g, p.owner) } : null,
     malcontento: malcontent(game, id),
+    influenza: influence(game, id),
     assimilazione: p.cultura !== game.nazioni[p.owner].cultura ? Math.floor(p.assimilazione) : null,
     colonia: hasColony(p),
     azioni: g && p.owner === g ? {

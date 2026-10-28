@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeGame } from './fixtures.js';
+import { makeGame, senzaInfluenza } from './fixtures.js';
 import { loadData } from '../tools/load-data.js';
 import { declareWar, proposePeace, makePeace } from '../public/js/sim/war.js';
 import { createArmy } from '../public/js/sim/state.js';
@@ -65,7 +65,7 @@ test('governo', () => {
 });
 
 test('provincia: malcontento, assimilazione, colonia, azioni', () => {
-  const g = makeGame();
+  const g = senzaInfluenza(makeGame());
   g.province.b.cultura = 'volsca';
   g.province.b.assimilazione = 42.7;
   const v = V.provinceInfo(g, 'b', 'roma');
@@ -88,7 +88,7 @@ test('notizie di rivolte e indipendenze', () => {
 });
 
 test('mappa del malcontento', () => {
-  const g = makeGame();
+  const g = senzaInfluenza(makeGame());
   assert.equal(provinceFill(g, g.province.b, 'malcontento', 'roma'), 'hsl(120, 55%, 50%)');
   g.province.b.cultura = 'volsca';
   assert.equal(provinceFill(g, g.province.b, 'malcontento', 'roma'), 'hsl(84, 55%, 50%)');

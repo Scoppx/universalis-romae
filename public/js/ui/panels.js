@@ -19,7 +19,8 @@ export function cardDetailHtml(c) {
 export function provinceHtml(v) {
   const righe = [['Proprietario', v.proprietario.nome], ...(v.occupante ? [['Occupata da', v.occupante.nome]] : []),
     ['Cultura', v.cultura], ['Terreno', v.terreno], ['Tasse', v.tasse], ['Uomini', v.uomini], ['Fortificazione', v.fort],
-    ['Malcontento', `${v.malcontento}/10`], ...(v.assimilazione !== null && v.assimilazione !== undefined ? [['Assimilazione', `${v.assimilazione}%`]] : []),
+    ['Malcontento', `${v.malcontento}/10`],
+    ...(v.influenza?.valore > 0 ? [['Influenza', `${v.influenza.valore} a sfavore — ${v.influenza.cause.join(', ')}`]] : []), ...(v.assimilazione !== null && v.assimilazione !== undefined ? [['Assimilazione', `${v.assimilazione}%`]] : []),
     ...(v.colonia ? [['Colonia', 'sì']] : [])];
   const eserciti = v.eserciti.length
     ? v.eserciti.map(e => `<div class="riga"><span>${esc(e.nazione)}: ${esc(e.uomini)} uomini, morale ${esc(e.morale)}</span>` +

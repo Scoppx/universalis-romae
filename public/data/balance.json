@@ -145,6 +145,7 @@
     "assimilazioneAccentramento": 0.1,
     "malcontentoAccentramento": 0.2
   },
+  "influenza": { "vicinoStraniero": 0.5, "vicinoTuo": 0.3, "staccata": 2, "distanzaSoglia": 4, "perPasso": 0.25, "massimo": 4 },
   "cultura": {
     "anniAssimilazione": 15,
     "malcontentoCultura": 3,
