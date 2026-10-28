@@ -61,6 +61,18 @@ Raggiunta, dà un bonus di punteggio (15 o 30, `ambizioni`) che resta anche se p
 
 Senoni, Boi e Insubri non arrivano più come popoli normali: scendono come **orde**, tre grandi eserciti senza province (`orde` in `balance.json`). Un'orda non paga il mantenimento, saccheggia le province che prende, dichiara guerra a chi le sbarra la strada verso la sua regione (una guerra per volta) e **non fa pace**: chi ce l'ha in casa resta in guerra finché l'orda non si stabilisce o viene distrutta. Se attacca un tuo alleato non entri in guerra da solo: ricevi una chiamata alle armi e puoi restarne fuori senza rompere l'alleanza. Prese 2 province della sua regione si stabilisce e diventa un popolo normale, con capitale la prima presa.
 
+## Conquiste lente
+
+Conquistare l'Italia resta possibile, ma costa tempo (tutti i numeri in `balance.json`):
+- **Influenza** (`influenza`): una provincia di cultura diversa dal padrone è a rischio se è staccata dal suo territorio, lontana dalla capitale o circondata da popoli della sua cultura. L'influenza a sfavore alza il malcontento (e quindi le rivolte) e rallenta l'assimilazione, fino a fermarla; la scheda della provincia ne mostra le cause.
+- **Colonie** (`colonie`): si formano in 10–20 anni (di più dove l'influenza è degli altri), con la percentuale e l'anno in cui saranno pronte. Finché non sono pronte, senza un esercito di almeno 1000 uomini fermo lì o con stabilità negativa possono ribellarsi; una rivolta soffocata costa un quarto del cammino, una persa cancella la colonia. L'IA in pace le presidia.
+- **Battaglie** (`combattimento.esponenteNumero`, `difesaCasa`, `rotta`): il numero conta meno e chi difende in casa ha un bonus al dado; chi resta con meno di un quinto degli uomini nemici è travolto.
+- **Logoramento** (`logoramento`): un esercito in terra nemica perde il 3% al mese, di più se la provincia non lo sfama; in casa propria o di un alleato non perde nulla. Orde e ribelli non si logorano.
+- **Rivincita** (`rivincita`): chi perde province in pace o per ultimatum le rivendica per 50 anni (pretesto senza costo di stabilità), cerca alleati tra i nemici del vincitore e attacca quando è abbastanza forte.
+- **Obiettivi di guerra** (`ia.obiettivoProvince`, `ia.obiettivoAnni`): l'IA dichiara guerra per una o due province (o per quelle che rivendica), chiede la pace per quelle e, senza risultati dopo 5 anni, si accontenta della pace bianca.
+- **Integrazione** (`foedus`): dopo 20 anni di foedus; le province integrate restano "in integrazione" per altri 20 anni, con più malcontento, e se si ribellano tornano al federato, che rinasce.
+- **Galli** (`orde.quotaZona`, `orde.quotaItalia`): un'orda scende quando un popolo ha il 40% delle tasse della sua zona padana o il 30% di quelle d'Italia, punta prima sulle terre di quel popolo e poi va a stabilirsi nella sua regione; altrimenti arriva alla sua data storica.
+
 ## Difficoltà e taratura
 
 Ogni popolo ha un'etichetta di difficoltà con un bonus in `balance.json` (`difficolta`): moltiplicatori dell'esercito, del tesoro e della riserva iniziali (`esercito`, `tesoro`, `uomini`), un modificatore al dado (`dado`), bonus di reclute e tasse per tutta la partita (`reclute`, `tasse`) e, per i facili, la capitale che non si cede né in pace né con un ultimatum (`capitaleSalva`). "Molto difficile" resta senza aiuti: Volsci ed Equi sono duri anche da giocare.

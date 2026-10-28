@@ -150,7 +150,7 @@
     "assimilazioneAccentramento": 0.1,
     "malcontentoAccentramento": 0.2
   },
-  "influenza": { "vicinoStraniero": 0.5, "vicinoTuo": 0.3, "staccata": 2, "distanzaSoglia": 4, "perPasso": 0.25, "massimo": 4 },
+  "influenza": { "vicinoStraniero": 0.35, "vicinoTuo": 0.3, "staccata": 2, "distanzaSoglia": 4, "perPasso": 0.25, "massimo": 4 },
   "rivincita": { "anni": 50 },
   "logoramento": { "base": 0.03, "sfamaPerUomo": 2000, "eccesso": 0.01, "massimo": 0.1 },
   "colonie": { "anniMin": 10, "anniMax": 20, "rivolta": 0.02, "guarnigione": 1000, "perditaRivolta": 25 },
