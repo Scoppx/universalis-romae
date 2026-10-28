@@ -676,6 +676,10 @@ metterci molto più di oggi (oggi 46–145 anni senza le leve della 8a), e la se
 - L'influenza a sfavore alza il malcontento e quindi le rivolte. Una rivolta che vince fa passare la provincia al
   popolo della sua cultura che la circonda (la regola delle indipendenze che esiste già).
 - Si vede nella scheda della provincia, con le cause ("lontana da Roma", "circondata dai Galli").
+- L'influenza a sfavore rallenta anche l'**assimilazione** (deciso con l'utente il 2026-10-28): unita al tuo territorio
+  la provincia prende la tua cultura nei 15 anni di oggi; più è circondata o staccata, più ci mette; con l'influenza
+  al massimo a sfavore non la prende mai, finché non cambi la situazione (conquisti i vicini, la colleghi al
+  territorio, fondi una colonia).
 
 **Scelte mie:** la formula esatta è di chi costruisce; vincolo: una provincia di cultura diversa ma unita al tuo
 territorio e con pochi vicini stranieri non si ribella quasi mai con stabilità ≥ 0, una staccata in mezzo ai suoi
