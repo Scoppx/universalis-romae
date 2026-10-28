@@ -369,3 +369,16 @@ test('ambizione: chi deve sopravvivere è più prudente', () => {
   forze(g, { roma: 31000, volsci: 10000, latini: 20000 }); // 3,1
   assert.deepEqual(warDecision(g, 'roma'), [{ tipo: 'dichiara_guerra', nazione: 'roma', contro: 'volsci' }]);
 });
+
+test('in pace l\'IA presidia le sue colonie in formazione con un esercito abbastanza grande', () => {
+  const g = makeGame();
+  for (const a of Object.values(g.eserciti)) delete g.eserciti[a.id];
+  g.province.b.cultura = 'volsca'; g.province.b.colonia = 'roma'; g.province.b.coloniaProgresso = 30;
+  const piccolo = createArmy(g, 'roma', 'a', 500, 0), grande = createArmy(g, 'roma', 'a', 3000, 0);
+  assert.deepEqual(armyOrders(g, 'roma'), [{ tipo: 'muovi', nazione: 'roma', esercito: grande.id, verso: 'b' }]);
+  grande.prov = 'b';
+  assert.deepEqual(armyOrders(g, 'roma'), []); // resta di guarnigione
+  g.province.b.coloniaProgresso = 100;
+  assert.deepEqual(armyOrders(g, 'roma'), [{ tipo: 'muovi', nazione: 'roma', esercito: grande.id, verso: 'a' }]);
+  assert.ok(piccolo);
+});

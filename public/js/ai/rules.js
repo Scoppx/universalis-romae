@@ -243,6 +243,23 @@ export function answerProposals(game, id) {
   return cmds;
 }
 
+// Colonie in formazione → esercito (fermo, abbastanza grande) che le presidia: prima chi è già lì, poi il più grande.
+function garrisonPlan(game, id, armies) {
+  const min = game.balance.colonie?.guarnigione ?? Infinity, plan = new Map();
+  const colonie = Object.values(game.province)
+    .filter(p => p.owner === id && p.colonia === id && (p.coloniaProgresso ?? 100) < 100).map(p => p.id).sort();
+  const liberi = armies.filter(a => !a.inBattaglia && !a.percorso.length && a.fanteria + a.cavalleria >= min);
+  for (const c of colonie) {
+    const usati = new Set(plan.keys());
+    const qui = liberi.find(a => a.prov === c && !usati.has(a.id));
+    const grande = [...liberi].filter(a => !usati.has(a.id))
+      .sort((x, y) => (y.fanteria + y.cavalleria) - (x.fanteria + x.cavalleria) || (x.id < y.id ? -1 : 1))[0];
+    const scelto = qui ?? grande;
+    if (scelto) plan.set(scelto.id, c);
+  }
+  return plan;
+}
+
 export function armyOrders(game, id) {
   const cmds = [];
   const armies = armiesOf(game, id);
@@ -253,10 +270,13 @@ export function armyOrders(game, id) {
   const ribelliIn = new Set(Object.values(game.eserciti).filter(e => e.owner === RIBELLI).map(e => e.prov));
   const rivolte = Object.values(game.province).filter(p => p.owner === id && (p.controller === RIBELLI || ribelliIn.has(p.id)));
   const pronti = [], assalti = new Set();
+  // in pace: un esercito abbastanza grande di guarnigione in ogni colonia in formazione, gli altri a casa
+  const presidi = !enemies.length && !rivolte.length ? garrisonPlan(game, id, armies) : new Map();
   for (const a of armies) {
     if (a.inBattaglia || a.percorso.length) continue;
     if (!enemies.length && !rivolte.length) {
-      if (a.prov !== capital) cmds.push({ tipo: 'muovi', nazione: id, esercito: a.id, verso: capital });
+      const dove = presidi.get(a.id) ?? capital;
+      if (a.prov !== dove) cmds.push({ tipo: 'muovi', nazione: id, esercito: a.id, verso: dove });
       continue;
     }
     const here = game.province[a.prov];
