@@ -79,11 +79,13 @@
     "presaAlleato": 10
   },
   "orde": { "eserciti": 3, "fanteria": 7000, "cavalleria": 1000, "insediamento": 2, "saccheggio": 6 },
-  "ambizioni": { "bonusSopravvivenza": 15, "bonusRegione": 30, "quotaRegione": 0.6, "preferenzaRegione": 1.5, "prudenza": 1.5 },
+  "ambizioni": { "bonusSopravvivenza": 15, "bonusRegione": 30, "quotaRegione": 0.6, "preferenzaRegione": 1.5, "prudenza": 1.5, "alleanzaSconto": 20 },
   "punteggio": {
     "culturaPropria": 1
   },
   "ia": {
+    "obiettivoProvince": 2,
+    "obiettivoAnni": 5,
     "rapportoGuerra": 2,
     "pacePunteggio": 30,
     "resaPunteggio": -60,

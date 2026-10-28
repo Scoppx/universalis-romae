@@ -1,6 +1,6 @@
 // IA con Jev: le decisioni strategiche si chiedono a Jev in modo asincrono e diventano comandi quando
 // la risposta arriva. Il lavoro di fino resta alle regole. Se Jev non risponde, decidono le regole.
-import { isReviewDay, peaceProposals, warDecision, answerProposals, routine, legalWarTargets, diplomacyInitiatives, isSliderDay, sliderDecision, colonyDecision } from './rules.js';
+import { isReviewDay, peaceProposals, warDecision, answerProposals, routine, legalWarTargets, diplomacyInitiatives, isSliderDay, sliderDecision, colonyDecision, warGoal } from './rules.js';
 import { buildReview, buildProposalQuestion, interpretChoice, buildSliderQuestion, sampleChoice, buildEventQuestion } from './questions.js';
 import { eventDef } from '../sim/events.js';
 import { sideOf } from '../sim/war.js';
@@ -79,7 +79,7 @@ export function createJevAi({ ask, caratteri, maxParallel = 4, scadenza = 60, ma
           record.domande.push({ domanda: 'guerra', scelta: v.scelta, fonte: 'superata', probabilita: v.probabilita });
           continue;
         }
-        const dichiarazioni = v ? (v.valore ? [{ tipo: 'dichiara_guerra', nazione: id, contro: v.valore }] : []) : warDecision(game, id);
+        const dichiarazioni = v ? (v.valore ? [{ tipo: 'dichiara_guerra', nazione: id, contro: v.valore, obiettivo: warGoal(game, id, v.valore) }] : []) : warDecision(game, id);
         if (dichiarazioni.length) stato.guerra = true;
         record.comandi.push(...dichiarazioni);
       } else if (meta.tipo === 'obiettivo') {

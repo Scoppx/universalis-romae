@@ -65,13 +65,16 @@ export function checkWar(game, attacker, defender) {
   return null;
 }
 
-export function declareWar(game, attacker, defender) {
+export function declareWar(game, attacker, defender, obiettivo = null) {
   const err = checkWar(game, attacker, defender);
   if (err) return { ok: false, motivo: err };
   const A = game.nazioni[attacker];
   if (!hasPretext(game, attacker, defender)) A.stabilita = Math.max(-3, A.stabilita - game.balance.guerra.senzaPretesto);
   const id = newId(game, 'g');
   game.guerre[id] = { id, attaccanti: [attacker], difensori: [defender], inizio: game.day, battaglie: 0 };
+  // l'IA combatte per poche province: le sceglie dichiarando guerra
+  const ob = Array.isArray(obiettivo) ? obiettivo.filter(p => game.province[p]) : [];
+  if (ob.length) game.guerre[id].obiettivo = { nazione: attacker, province: ob };
   onWarDeclared(game, game.guerre[id]);
   log(game, { tipo: 'guerra', guerra: id, attaccante: attacker, difensore: defender });
   return { ok: true, guerra: id };

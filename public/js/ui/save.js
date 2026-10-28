@@ -122,6 +122,8 @@ function validateGame(s, data) {
   for (const [k, w] of Object.entries(g.guerre)) {
     if (!ID.test(k) || !isObj(w) || w.id !== k || !isInt(w.inizio) || !isNum(w.battaglie)) return `guerra ${k}`;
     if (![w.attaccanti, w.difensori].every(l => Array.isArray(l) && l.length > 0 && l.every(attiva))) return `guerra ${k}`;
+    if (w.obiettivo !== undefined && !(isObj(w.obiettivo) && attiva(w.obiettivo.nazione) && Array.isArray(w.obiettivo.province) &&
+      w.obiettivo.province.length > 0 && w.obiettivo.province.every(provincia))) return `guerra ${k}`;
   }
   const TIPI = ['pace', 'alleanza', 'foedus', 'tributo', 'ultimatum', 'chiamata'];
   for (const [k, p] of Object.entries(g.proposte)) {

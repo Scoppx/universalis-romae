@@ -14,6 +14,9 @@ import {
 
 const allRules = g => Object.fromEntries(g.ordine.map(id => [id, rulesController]));
 
+// l'obiettivo di guerra (tappa 8d) ha i suoi test: qui conta solo il bersaglio
+const senzaObiettivo = cmds => cmds.map(({ obiettivo, ...c }) => c);
+
 test('candidati di guerra: confinanti, fuori tregua, per rapporto di forze', () => {
   const g = makeGame();
   assert.deepEqual(warCandidates(g, 'roma').map(c => c.id), ['volsci', 'latini']);
@@ -24,7 +27,7 @@ test('candidati di guerra: confinanti, fuori tregua, per rapporto di forze', () 
 test('strategia: attacca il più debole se il rapporto basta e la stabilità regge', () => {
   const g = makeGame();
   g.balance = structuredClone(g.balance); g.balance.ia.anniDiRespiro = 0; // misura la scelta del bersaglio, non il respiro iniziale
-  assert.deepEqual(strategy(g, 'roma'), [{ tipo: 'dichiara_guerra', nazione: 'roma', contro: 'volsci' }]);
+  assert.deepEqual(senzaObiettivo(strategy(g, 'roma')), [{ tipo: 'dichiara_guerra', nazione: 'roma', contro: 'volsci' }]);
   g.nazioni.roma.stabilita = -1;
   assert.deepEqual(strategy(g, 'roma'), []);
   g.nazioni.roma.stabilita = 0;
@@ -134,7 +137,7 @@ test('bersagli legali e decisione di guerra', () => {
   assert.deepEqual(legalWarTargets(g, 'roma'), []);
   g.nazioni.latini.infamia = 25; // pretesto contro i latini
   assert.deepEqual(legalWarTargets(g, 'roma').map(c => c.id), ['latini']);
-  assert.deepEqual(warDecision(g, 'roma'), [{ tipo: 'dichiara_guerra', nazione: 'roma', contro: 'latini' }]);
+  assert.deepEqual(senzaObiettivo(warDecision(g, 'roma')), [{ tipo: 'dichiara_guerra', nazione: 'roma', contro: 'latini' }]);
   g.nazioni.roma.infamia = 20;
   assert.deepEqual(legalWarTargets(g, 'roma'), []);
 });
@@ -355,9 +358,9 @@ test('ambizione: a forze quasi pari si attacca chi sta nella regione', () => {
   const g = makeGame();
   conAmbizione(g, { roma: { tipo: 'regione', regione: 'lazio' } });
   forze(g, { roma: 30000, volsci: 10000, latini: 12000 }); // volsci 3,0; latini 2,5
-  assert.deepEqual(warDecision(g, 'roma'), [{ tipo: 'dichiara_guerra', nazione: 'roma', contro: 'latini' }]);
+  assert.deepEqual(senzaObiettivo(warDecision(g, 'roma')), [{ tipo: 'dichiara_guerra', nazione: 'roma', contro: 'latini' }]);
   delete g.ambizioni.popoli.roma;
-  assert.deepEqual(warDecision(g, 'roma'), [{ tipo: 'dichiara_guerra', nazione: 'roma', contro: 'volsci' }]);
+  assert.deepEqual(senzaObiettivo(warDecision(g, 'roma')), [{ tipo: 'dichiara_guerra', nazione: 'roma', contro: 'volsci' }]);
 });
 
 test('ambizione: chi deve sopravvivere è più prudente', () => {
@@ -367,7 +370,7 @@ test('ambizione: chi deve sopravvivere è più prudente', () => {
   forze(g, { roma: 25000, volsci: 10000, latini: 20000 }); // miglior rapporto 2,5 < 2 × 1,5
   assert.deepEqual(warDecision(g, 'roma'), []);
   forze(g, { roma: 31000, volsci: 10000, latini: 20000 }); // 3,1
-  assert.deepEqual(warDecision(g, 'roma'), [{ tipo: 'dichiara_guerra', nazione: 'roma', contro: 'volsci' }]);
+  assert.deepEqual(senzaObiettivo(warDecision(g, 'roma')), [{ tipo: 'dichiara_guerra', nazione: 'roma', contro: 'volsci' }]);
 });
 
 test('in pace l\'IA presidia le sue colonie in formazione con un esercito abbastanza grande', () => {
