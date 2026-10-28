@@ -46,6 +46,7 @@ export function checkSettle(game, id) {
     p.assimilazione = 0;
     p.assimilazioneDi = id;
     p.colonia = null;
+  p.coloniaProgresso = null;
     p.ribelliDal = null;
   }
   n.capitale = n.orda.prima ?? prese[0].id;

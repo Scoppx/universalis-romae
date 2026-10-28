@@ -16,14 +16,36 @@ export function initCulture(game) {
     p.assimilazione ??= 0;
     p.assimilazioneDi ??= p.owner;
     p.colonia ??= null;
+    p.coloniaProgresso ??= p.colonia ? 100 : null; // le colonie dei salvataggi vecchi sono già pronte
     p.ribelliDal ??= null;
     p.assedio ??= null; // { nazione, punti } mentre qualcuno la assedia
   }
 }
 
-// Una colonia conta solo per chi l'ha fondata e possiede ancora la provincia.
+// Una colonia conta solo per chi l'ha fondata, possiede ancora la provincia e l'ha portata a termine.
 export function hasColony(p) {
-  return p.colonia !== null && p.colonia === p.owner;
+  return p.colonia !== null && p.colonia === p.owner && (p.coloniaProgresso ?? 100) >= 100;
+}
+
+const inFormazione = p => p.colonia !== null && p.colonia === p.owner && (p.coloniaProgresso ?? 100) < 100;
+
+// Anni per formare una colonia: dal minimo dove l'influenza è tua al massimo dove è degli altri.
+export function colonyYears(game, provId) {
+  const k = game.balance.colonie, i = influence(game, provId).valore / game.balance.influenza.massimo;
+  return k.anniMin + (k.anniMax - k.anniMin) * i;
+}
+
+// Guarnigione: un esercito del padrone, fermo nella provincia, abbastanza grande.
+export function garrisoned(game, provId) {
+  const p = game.province[provId];
+  return Object.values(game.eserciti).some(a => a.owner === p.owner && a.prov === provId && !a.percorso.length &&
+    a.fanteria + a.cavalleria >= game.balance.colonie.guarnigione);
+}
+
+// Ribelli battuti dal padrone dove una sua colonia si sta formando: la colonia perde parte del cammino.
+export function colonySuppressed(game, provId, vincitore) {
+  const p = game.province[provId];
+  if (p.owner === vincitore && inFormazione(p)) p.coloniaProgresso = Math.max(0, p.coloniaProgresso - game.balance.colonie.perditaRivolta);
 }
 
 // Sovraestensione: oltre la soglia di province, ogni provincia in più aggiunge malcontento alle terre straniere.
@@ -70,7 +92,7 @@ export function checkColony(game, id, provId) {
   if (err) return err;
   const n = game.nazioni[id], p = game.province[provId];
   if (p.cultura === n.cultura) return 'è già della tua cultura';
-  if (hasColony(p)) return 'colonia già fondata';
+  if (p.colonia === p.owner) return 'colonia già fondata';
   if (n.tesoro < colonyCost(game, provId)) return 'denaro insufficiente';
   if (n.uomini < C(game).coloniaUomini) return 'uomini insufficienti';
   return null;
@@ -83,6 +105,7 @@ export function foundColony(game, id, provId) {
   n.tesoro -= colonyCost(game, provId);
   n.uomini -= C(game).coloniaUomini;
   game.province[provId].colonia = id;
+  game.province[provId].coloniaProgresso = 0;
   log(game, { tipo: 'colonia', prov: provId, nazione: id });
   return { ok: true };
 }
@@ -167,6 +190,8 @@ export function independence(game, provId) {
   p.ribelliDal = null;
   p.assimilazione = 0;
   p.assimilazioneDi = nuovo;
+  p.colonia = null; // la città persa porta via la colonia
+  p.coloniaProgresso = null;
   for (const a of Object.values(game.eserciti)) {
     if (a.prov === provId && a.owner === RIBELLI) {
       a.owner = nuovo;
@@ -203,5 +228,23 @@ export function monthlyCulture(game) {
       continue;
     }
     maybeRevolt(game, id, ribelliIn);
+    if (inFormazione(p) && p.controller === p.owner) growColony(game, id, ribelliIn);
   }
+}
+
+// Una colonia in formazione cresce ogni mese; senza guarnigione o con stabilità negativa può ribellarsi.
+function growColony(game, provId, ribelliIn) {
+  const p = game.province[provId], k = game.balance.colonie;
+  p.coloniaProgresso = Math.min(100, p.coloniaProgresso + 100 / (colonyYears(game, provId) * 12));
+  if (p.coloniaProgresso >= 100 - 1e-9) {
+    p.coloniaProgresso = 100;
+    log(game, { tipo: 'colonia_pronta', prov: provId, nazione: p.owner });
+    return;
+  }
+  if (ribelliIn.has(provId) || (garrisoned(game, provId) && game.nazioni[p.owner].stabilita >= 0)) return;
+  if (nextRandom(game) >= k.rivolta) return;
+  ensureRebels(game);
+  createArmy(game, RIBELLI, provId, p.uomini * C(game).ribelliPerUomo, 0);
+  ribelliIn.add(provId);
+  log(game, { tipo: 'rivolta', prov: provId, nazione: p.owner, colonia: true });
 }

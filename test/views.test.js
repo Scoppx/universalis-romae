@@ -71,7 +71,7 @@ test('provincia: malcontento, assimilazione, colonia, azioni', () => {
   const v = V.provinceInfo(g, 'b', 'roma');
   assert.equal(v.malcontento, 3);
   assert.equal(v.assimilazione, 42);
-  assert.equal(v.colonia, false);
+  assert.equal(v.colonia, null);
   assert.equal(v.azioni.colonia.motivo, 'denaro insufficiente');
   assert.equal(v.azioni.fortifica.costo, 15);
   assert.equal(V.provinceInfo(g, 'a', 'roma').assimilazione, null);

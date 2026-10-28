@@ -34,6 +34,7 @@ export function activateDormant(game, popolo, { esercito = 1, guerra = false, re
   p.assimilazione = 0;
   p.assimilazioneDi = popolo;
   p.colonia = null;
+  p.coloniaProgresso = null;
   p.ribelliDal = null;
   const n = game.nazioni[popolo], bonus = 1 + recruitBonus(game, popolo);
   const diff = difficultyOf(game, popolo);

@@ -2,7 +2,7 @@
 import { formatDate, dateFromDay, MONTH_NAMES } from '../sim/calendar.js';
 import { maxManpower, armiesOf, bordersNation, governmentOf, sliderOf, power, provincesOf, isHorde } from '../sim/state.js';
 import { checkSlider } from '../sim/government.js';
-import { malcontent, hasColony, colonyCost, checkColony, fortCost, checkFortify, overextension } from '../sim/culture.js';
+import { malcontent, hasColony, colonyYears, colonyCost, checkColony, fortCost, checkFortify, overextension } from '../sim/culture.js';
 import { eventDef, describeEffects } from '../sim/events.js';
 import { nearestSafe, nearestSafeReachable, checkRetreat } from '../sim/combat.js';
 import { garrison, siegeInfo, assaultChance, checkAssault } from '../sim/siege.js';
@@ -121,6 +121,15 @@ export function pendingEvents(game, g) {
   }).filter(Boolean);
 }
 
+// La colonia del padrone: percentuale e anno (a.C.) in cui sarà pronta; null se non ce n'è.
+function colonyView(game, p) {
+  if (p.colonia === null || p.colonia !== p.owner) return null;
+  const progresso = Math.floor(p.coloniaProgresso ?? 100);
+  if (progresso >= 100) return { progresso: 100, pronta: null };
+  const mesi = (100 - p.coloniaProgresso) / (100 / (colonyYears(game, p.id) * 12));
+  return { progresso, pronta: dateFromDay(game.day + Math.round(mesi * 365 / 12)).year };
+}
+
 export function provinceInfo(game, id, g) {
   const p = game.province[id];
   return {
@@ -143,7 +152,7 @@ export function provinceInfo(game, id, g) {
     malcontento: malcontent(game, id),
     influenza: influence(game, id),
     assimilazione: p.cultura !== game.nazioni[p.owner].cultura ? Math.floor(p.assimilazione) : null,
-    colonia: hasColony(p),
+    colonia: colonyView(game, p),
     azioni: g && p.owner === g ? {
       colonia: { costo: colonyCost(game, id), uomini: game.balance.cultura.coloniaUomini, motivo: checkColony(game, g, id) },
       fortifica: { costo: fortCost(game, id), motivo: checkFortify(game, g, id) }

@@ -4,6 +4,7 @@ import { armyStrength, clamp, log, sliderOf, RIBELLI, difficultyOf } from './sta
 import { atWar, warBetween, sideOf } from './war.js';
 import { orderMove, distancesFrom } from './armies.js';
 import { friendly } from './diplomacy.js';
+import { colonySuppressed } from './culture.js';
 
 export function resolveBattles(game) {
   for (const a of Object.values(game.eserciti)) a.inBattaglia = false;
@@ -82,6 +83,7 @@ export function battleDay(game, provId, sideA, sideB) {
   recordBattle(game, winner[0].owner, loser[0].owner);
   log(game, { tipo: 'battaglia', prov: provId, vincitore: winner[0].owner, sconfitto: loser[0].owner });
   for (const a of loser) retreat(game, a);
+  if (loser[0].owner === RIBELLI) colonySuppressed(game, provId, winner[0].owner);
   return winner[0].owner;
 }
 

@@ -146,6 +146,7 @@
     "malcontentoAccentramento": 0.2
   },
   "influenza": { "vicinoStraniero": 0.5, "vicinoTuo": 0.3, "staccata": 2, "distanzaSoglia": 4, "perPasso": 0.25, "massimo": 4 },
+  "colonie": { "anniMin": 10, "anniMax": 20, "rivolta": 0.02, "guarnigione": 1000, "perditaRivolta": 25 },
   "cultura": {
     "anniAssimilazione": 15,
     "malcontentoCultura": 3,
