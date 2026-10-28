@@ -621,3 +621,20 @@ test('ambizione nel Governo (protetta) e nella scheda iniziale', () => {
   assert.equal(roma.ambizione, "Conquista l'Italia");
   assert.match(H.cardDetailHtml(roma), /Ambizione: <b>Conquista l&#39;Italia<\/b>/);
 });
+
+test('notizie delle conquiste lente', () => {
+  const g = makeGame();
+  const t = e => V.formatLogEntry(e, g, 'roma');
+  assert.equal(t({ tipo: 'colonia_pronta', prov: 'b', nazione: 'roma' }), 'La colonia di B è pronta.');
+  assert.equal(t({ tipo: 'rivolta', prov: 'b', nazione: 'roma', colonia: true }), 'La colonia di B si ribella!');
+  assert.equal(t({ tipo: 'logorato', prov: 'c', nazione: 'roma' }), "L'esercito di roma a C si è sciolto per fame e malattie.");
+  assert.equal(t({ tipo: 'integrata', prov: 'd', nazione: 'roma' }), 'D è ormai parte di roma.');
+  assert.equal(t({ tipo: 'rinascita', prov: 'd', nazione: 'latini', da: 'roma' }), 'latini rinasce a D.');
+  const imp = e => V.importantNews([e], g, 'roma').length;
+  assert.equal(imp({ tipo: 'colonia_pronta', prov: 'b', nazione: 'roma' }), 1);
+  assert.equal(imp({ tipo: 'colonia_pronta', prov: 'c', nazione: 'volsci' }), 0);
+  assert.equal(imp({ tipo: 'logorato', prov: 'c', nazione: 'roma' }), 1);
+  assert.equal(imp({ tipo: 'integrata', prov: 'd', nazione: 'roma' }), 1);
+  assert.equal(imp({ tipo: 'rinascita', prov: 'd', nazione: 'latini', da: 'roma' }), 1);
+  assert.equal(imp({ tipo: 'rinascita', prov: 'f', nazione: 'volsci', da: 'latini' }), 0);
+});

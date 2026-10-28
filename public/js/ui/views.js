@@ -395,7 +395,11 @@ export function formatLogEntry(e, game, g) {
     case 'coalizione_formata': return `Si forma una coalizione contro ${N(e.contro)}: ${e.membri.map(N).join(', ')}. Attaccherà entro un anno se la sua infamia resta alta.`;
     case 'coalizione_guerra': return `La coalizione (${e.membri.map(N).join(', ')}) dichiara guerra a ${N(e.contro)}.`;
     case 'coalizione_sciolta': return `La coalizione contro ${N(e.contro)} si scioglie.`;
-    case 'rivolta': return e.nazione === g ? `Rivolta a ${P(e.prov)} contro ${N(e.nazione)}!` : null;
+    case 'rivolta': return e.nazione !== g ? null : e.colonia ? `La colonia di ${P(e.prov)} si ribella!` : `Rivolta a ${P(e.prov)} contro ${N(e.nazione)}!`;
+    case 'colonia_pronta': return `La colonia di ${P(e.prov)} è pronta.`;
+    case 'logorato': return `L'esercito di ${N(e.nazione)} a ${P(e.prov)} si è sciolto per fame e malattie.`;
+    case 'integrata': return `${P(e.prov)} è ormai parte di ${N(e.nazione)}.`;
+    case 'rinascita': return `${N(e.nazione)} rinasce a ${P(e.prov)}.`;
     case 'indipendenza': return `${P(e.prov)} si stacca da ${N(e.da)} e passa a ${N(e.a)}.`;
     case 'assimilata': return e.nazione === g ? `${P(e.prov)} ha preso la tua cultura.` : null;
     case 'orda': return `Scende l'orda dei ${N(e.nazione)} da ${P(e.prov)}: punta ${su(game.ambizioni?.regioni?.[game.ambizioni?.orde?.[e.nazione]?.regione]?.nome ?? 'nuove terre')}.`;
@@ -427,7 +431,8 @@ export function importantNews(log, game, g) {
       case 'chiamata': return amici.has(e.nazione) || e.alleato === g;
       case 'pace': return e.parti.includes(g);
       case 'assedio': return e.nazione === g || game.province[e.prov]?.owner === g;
-      case 'rivolta': return e.nazione === g;
+      case 'rivolta': case 'colonia_pronta': case 'logorato': case 'integrata': return e.nazione === g;
+      case 'rinascita': return e.nazione === g || e.da === g;
       case 'indipendenza': return e.da === g || e.a === g;
       case 'coalizione_formata': case 'coalizione_guerra': case 'coalizione_sciolta': return e.contro === g || (e.membri ?? []).includes(g);
       case 'accordo': return e.da === g || e.a === g;
@@ -438,7 +443,7 @@ export function importantNews(log, game, g) {
       case 'ambizione': return e.nazione === g;
       case 'orda': {
         const r = game.ambizioni?.regioni?.[game.ambizioni?.orde?.[e.nazione]?.regione]?.province ?? [];
-        return [...r, e.prov].some(p => game.province[p]?.owner === g);
+        return game.nazioni[e.nazione]?.orda?.bersaglio === g || [...r, e.prov].some(p => game.province[p]?.owner === g);
       }
       case 'insediamento': return Object.values(game.guerre).some(w => sideOf(w, g) && sideOf(w, e.nazione) && sideOf(w, g) !== sideOf(w, e.nazione));
       default: return false;

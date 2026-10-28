@@ -54,6 +54,7 @@ export async function runBench({ anni, semi, ia = 'regole', ask = null, registro
   const acc = {};
   let tipo = {};
   const amb = { sopravvivere: { ok: 0, tot: 0 }, regione: { ok: 0, tot: 0 }, orde: 0, insediate: 0 }; // tappa 8b
+  const lente = { rivolte: 0, colonie: 0 }; // tappa 8d
   const g6 = { guerre: 0, durate: [], dichiarate: { regole: 0, jev: 0 }, anniPopolo: { regole: 0, jev: 0 }, nati: 0, nuoviVivi: 0 };
   for (let seed = primoSeme; seed < primoSeme + semi; seed++) {
     semeCorrente = seed;
@@ -78,6 +79,8 @@ export async function runBench({ anni, semi, ia = 'regole', ask = null, registro
           g6.dichiarate[controllers[e.attaccante] === rulesController ? 'regole' : 'jev']++;
         } else if (e.tipo === 'pace' && inizio[e.guerra] !== undefined) {
           g6.durate.push((game.day - inizio[e.guerra]) / 365);
+        } else if (e.tipo === 'rivolta') { lente.rivolte++;
+        } else if (e.tipo === 'colonia_pronta') { lente.colonie++;
         } else if (e.tipo === 'orda') { amb.orde++;
         } else if (e.tipo === 'insediamento') { amb.insediate++;
         } else if (e.tipo === 'nascita' || (e.tipo === 'indipendenza' && e.a.startsWith('liberi_'))) {
@@ -130,7 +133,8 @@ export async function runBench({ anni, semi, ia = 'regole', ask = null, registro
     },
     nuovi: { nati: g6.nati / semi, vivi: g6.nuoviVivi / semi },
     ambizioni: Object.fromEntries(['sopravvivere', 'regione'].map(k => [k, amb[k].tot ? amb[k].ok / amb[k].tot : 0])),
-    orde: { nate: amb.orde / semi, insediate: amb.insediate / semi }
+    orde: { nate: amb.orde / semi, insediate: amb.insediate / semi },
+    lente: { rivolte: lente.rivolte / semi, colonie: lente.colonie / semi }
   };
   const dentro = (v, [lo, hi]) => v !== null && v >= lo && v <= hi;
   riepilogo.obiettivi = [
@@ -174,6 +178,7 @@ function table(res, anni, semi, ia, ms) {
     `mediana ${r.conquista.mediana ?? 'mai'} anni; quota finale media ${Math.round(r.conquista.quotaFinale * 100)}%; anni per seme: ${r.conquista.anni.map(x => x ?? '—').join(', ')}`);
   if (r.ambizioni) lines.push(`Ambizioni raggiunte: sopravvivere ${Math.round(r.ambizioni.sopravvivere * 100)}%, regione ${Math.round(r.ambizioni.regione * 100)}% · ` +
     `Orde: ${r.orde.nate.toFixed(1)} nate, ${r.orde.insediate.toFixed(1)} insediate per partita`);
+  if (r.lente) lines.push(`Conquiste lente: ${r.lente.rivolte.toFixed(1)} rivolte, ${r.lente.colonie.toFixed(1)} colonie pronte per partita`);
   lines.push(`Popoli nuovi: ${r.nuovi.nati.toFixed(1)} nati per partita, ${r.nuovi.vivi.toFixed(1)} vivi alla fine`);
   return lines.join('\n');
 }

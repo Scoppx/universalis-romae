@@ -94,3 +94,9 @@ test('bench: riepilogo delle ambizioni e delle orde', async () => {
   for (const k of ['sopravvivere', 'regione']) assert.ok(riepilogo.ambizioni[k] >= 0 && riepilogo.ambizioni[k] <= 1, k);
   assert.ok(Number.isFinite(riepilogo.orde.nate) && Number.isFinite(riepilogo.orde.insediate));
 });
+
+test('bench: riepilogo delle conquiste lente (rivolte e colonie pronte per partita)', async () => {
+  const { riepilogo } = await runBench({ anni: 5, semi: 1 });
+  assert.ok(Number.isFinite(riepilogo.lente.rivolte) && riepilogo.lente.rivolte >= 0);
+  assert.ok(Number.isFinite(riepilogo.lente.colonie) && riepilogo.lente.colonie >= 0);
+});
