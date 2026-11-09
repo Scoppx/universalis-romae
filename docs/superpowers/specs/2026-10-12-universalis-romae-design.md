@@ -786,3 +786,32 @@ in `balance.json` da tarare col bench; come mostrare l'influenza sulla mappa (se
 Prima la **8d** (influenza, colonie, battaglie, logoramento, rivincita, obiettivi, ultimatum, integrazione,
 storia dinamica dei Galli), poi la **8c** (Cartagine, condottieri, eventi, popoli piccoli che cercano alleati) con
 gli inneschi di questa sezione al posto delle date. Il piano della 8c già scritto va rifatto su questi inneschi.
+
+## 19. Tappa 8e: nebbia sui popoli non scoperti (aggiunta del 2026-11-09)
+
+### Perché
+All'inizio un popolo conosce solo i suoi dintorni: il resto d'Italia si scopre allargandosi (deciso con l'utente).
+
+### Cosa si vede (deciso con l'utente)
+- Le terre dei popoli **non ancora scoperti** sono coperte da una velatura color pergamena sopra il rilievo: **del
+  tutto nascosti**, niente colore, niente nomi di province, niente eserciti né assedi, niente confini interni.
+- La scheda di una provincia nella nebbia dice solo "Terre sconosciute". I popoli sconosciuti non compaiono in
+  Diplomazia né in classifica, e le notizie che li nominano non arrivano.
+- La nebbia vale solo per il giocatore: l'IA gioca come prima. La schermata di scelta del popolo resta senza nebbia.
+
+### Come si scopre un popolo (scelte mie, approvate)
+Una volta scoperto resta scoperto. Si scopre quando:
+- confina con te, con un tuo alleato, federato o protettore;
+- ti manda una proposta o la riceve da te, è in una guerra in cui sei anche tu, forma una coalizione contro di te,
+  o è un'orda scesa puntando su di te;
+- un tuo esercito è in una sua provincia o in una provincia accanto alle sue, o un suo esercito è in una tua
+  provincia o accanto alle tue.
+All'inizio conosci i confinanti e i confinanti dei confinanti. Ogni scoperta dà una notizia ("Hai scoperto i
+Sanniti."), che non ferma il tempo.
+
+### Casi particolari (scelte mie)
+- Vale per popolo, non per provincia: una provincia che passa a un popolo sconosciuto torna nella nebbia.
+- Di un popolo conosciuto non si vedono gli eserciti che stanno dentro la nebbia; i tuoi si vedono sempre.
+- Orde e popoli nati in partita sono sconosciuti finché non valgono le regole sopra.
+- Salvataggi vecchi: i popoli scoperti si calcolano al caricamento con le regole d'inizio partita. Senza giocatore
+  (bench, test) non c'è nebbia (`game.scoperti` assente).
