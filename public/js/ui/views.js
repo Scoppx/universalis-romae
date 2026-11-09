@@ -10,6 +10,7 @@ import { monthlyIncome, monthlyUpkeep, stabilityCost } from '../sim/economy.js';
 import { claimsOn, atWar, inTruce, hasPretext, sideOf, enemiesOf, scoreFor, peaceCost, checkWar, maxCedibili, validTerms, annexable } from '../sim/war.js';
 import { attritionRate } from '../sim/armies.js';
 import { influence } from '../sim/influence.js';
+import { known, fogged, armyVisible } from '../sim/discovery.js';
 import { relation, coalition, checkProposal, checkEmbassy, allied, checkLeaveFoedus, warPreview, sogliaCoalizione, checkIntegrate, checkRelease, integrationCost, controOrda } from '../sim/diplomacy.js';
 import { ranking } from '../sim/score.js';
 import { ambitionOf, ambitionStatus, ambitionBonus } from '../sim/ambitions.js';
@@ -134,12 +135,13 @@ function colonyView(game, p) {
 
 export function provinceInfo(game, id, g) {
   const p = game.province[id];
+  if (g && fogged(game, id)) return { id, nome: 'Terre sconosciute', sconosciuta: true }; // nebbia
   return {
     id, nome: p.nome,
     proprietario: { id: p.owner, nome: nome(game, p.owner) },
     occupante: p.controller !== p.owner ? { id: p.controller, nome: nome(game, p.controller) } : null,
     cultura: p.cultura, terreno: p.terreno, tasse: p.tasse, uomini: p.uomini, fort: p.fort,
-    eserciti: Object.values(game.eserciti).filter(a => a.prov === id).map(a => ({
+    eserciti: Object.values(game.eserciti).filter(a => a.prov === id && (!g || armyVisible(game, g, a))).map(a => ({
       id: a.id, nazione: nome(game, a.owner), mio: a.owner === g,
       uomini: a.fanteria + a.cavalleria, morale: a.morale.toFixed(1)
     })),
@@ -215,7 +217,7 @@ export function diplomacyView(game, g) {
   const me = game.nazioni[g];
   const ostili = coalition(game, g);
   return game.ordine
-    .filter(id => id !== g && game.nazioni[id].vivo)
+    .filter(id => id !== g && game.nazioni[id].vivo && known(game, id))
     .map(id => {
       const altro = game.nazioni[id];
       // la tregua per ultima: un alleato o un protettore in tregua resta tale (si può rompere o uscirne)
@@ -293,7 +295,7 @@ const RUOLI = { bersaglio: 'il popolo che attacchi', alleato: 'suo alleato', fed
 export function warConfirmView(game, g, target) {
   const v = warPreview(game, g, target);
   const forza = id => Math.round(power(game, id));
-  const nemici = v.nemici.map(x => ({ id: x.id, nome: nome(game, x.id), ruolo: RUOLI[x.ruolo], forza: forza(x.id) }));
+  const nemici = v.nemici.map(x => ({ id: x.id, nome: known(game, x.id) ? nome(game, x.id) : 'un popolo sconosciuto', ruolo: RUOLI[x.ruolo], forza: forza(x.id) }));
   const miei = [{ id: g, nome: nome(game, g), stato: 'tu', forza: forza(g), conta: true },
     ...v.federati.map(id => ({ id, nome: nome(game, id), stato: 'tuo federato: entra con te', forza: forza(id), conta: true })),
     ...v.chiamati.map(c => ({ id: c.id, nome: nome(game, c.id), stato: `alleato chiamato alle armi: ${c.probabile ? 'probabilmente accetta' : 'probabilmente rifiuta'}`, forza: forza(c.id), conta: c.probabile })),
@@ -455,7 +457,7 @@ export function importantNews(log, game, g) {
 }
 
 export function rankingView(game, g) {
-  return ranking(game).map((r, i) => ({ pos: i + 1, nome: nome(game, r.id), punteggio: r.punteggio, vivo: r.vivo, tu: r.id === g }));
+  return ranking(game).filter(r => r.id === g || known(game, r.id)).map((r, i) => ({ pos: i + 1, nome: nome(game, r.id), punteggio: r.punteggio, vivo: r.vivo, tu: r.id === g }));
 }
 
 const DOMANDE = {

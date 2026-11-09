@@ -116,3 +116,39 @@ test('nebbia nei salvataggi', () => {
   old.game.scoperti = ['roma', 'atlantide'];
   assert.equal(deserialize(JSON.stringify(old), data).ok, false);
 });
+
+test('nebbia nei pannelli: terre sconosciute, diplomazia e classifica solo con i popoli noti', async () => {
+  const V = await import('../public/js/ui/views.js');
+  const H = await import('../public/js/ui/panels.js');
+  const g = roma();
+  const v = V.provinceInfo(g, 'mediolanum', 'roma');
+  assert.deepEqual(v, { id: 'mediolanum', nome: 'Terre sconosciute', sconosciuta: true });
+  const html = H.provinceHtml(v);
+  assert.match(html, /<h2>Terre sconosciute<\/h2><p class="muto">Non conosci ancora chi abita queste terre\.<\/p>/);
+  assert.doesNotMatch(html, /button|Orobi|Mediolanum/i);
+  assert.equal(V.provinceInfo(g, 'roma', 'roma').sconosciuta, undefined);
+  const dip = V.diplomacyView(g, 'roma').map(d => d.id);
+  assert.ok(dip.length > 0 && dip.every(id => known(g, id)) && !dip.includes('sanniti'));
+  const cl = V.rankingView(g, 'roma');
+  assert.ok(cl.some(r => r.tu) && !cl.some(r => r.nome === 'Sanniti'));
+  assert.deepEqual(cl.map(r => r.pos), cl.map((_, i) => i + 1));
+  assert.equal(cl.length, g.scoperti.length);
+  // un esercito ignoto in una provincia nota non compare nella scheda
+  const vicina = g.province.roma.vicini.find(x => g.province[x].owner !== 'roma');
+  g.eserciti.x1 = { id: 'x1', owner: 'sanniti', prov: vicina, fanteria: 500, cavalleria: 0, morale: 3, percorso: [], giorniAlProssimo: 0, inBattaglia: false };
+  assert.ok(!V.provinceInfo(g, vicina, 'roma').eserciti.some(e => e.id === 'x1'));
+});
+
+test('nebbia nei pannelli: popoli morti e alleati ignoti del bersaglio', async () => {
+  const V = await import('../public/js/ui/views.js');
+  const g = roma();
+  const vicino = [...neighborsOf(g, 'roma')][0];
+  g.nazioni[vicino].alleati.push('sanniti'); g.nazioni.sanniti.alleati.push(vicino);
+  const c = V.warConfirmView(g, 'roma', vicino);
+  assert.ok(c.nemici.some(x => x.nome === 'un popolo sconosciuto'));
+  assert.ok(!c.nemici.some(x => x.nome === 'Sanniti'));
+  g.nazioni[vicino].vivo = false; // un popolo scoperto che muore
+  V.diplomacyView(g, 'roma'); V.rankingView(g, 'roma'); V.provinceInfo(g, 'mediolanum', 'roma');
+  g.nazioni.roma.vivo = false; // e il giocatore stesso
+  V.rankingView(g, 'roma'); V.provinceInfo(g, 'roma', 'roma');
+});
