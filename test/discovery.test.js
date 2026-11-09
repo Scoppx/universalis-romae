@@ -152,3 +152,11 @@ test('nebbia nei pannelli: popoli morti e alleati ignoti del bersaglio', async (
   g.nazioni.roma.vivo = false; // e il giocatore stesso
   V.rankingView(g, 'roma'); V.provinceInfo(g, 'roma', 'roma');
 });
+
+test('nebbia sulla mappa: la base si ridisegna quando scopri un popolo', async () => {
+  const { fillSignature } = await import('../public/js/ui/colors.js');
+  const g = roma();
+  const prima = fillSignature(g, 'politica', 'roma');
+  g.scoperti = [...g.scoperti, 'sanniti'].sort();
+  assert.notEqual(fillSignature(g, 'politica', 'roma'), prima);
+});

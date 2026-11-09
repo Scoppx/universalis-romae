@@ -85,8 +85,19 @@ try {
   check((await page.locator('[data-modo="terreno"]').count()) === 0, 'la modalità terreno non c\'è più');
   await page.waitForFunction(() => window.universalis.rilievoPronto(), null, { timeout: 10000 }).catch(() => {});
   check(await page.evaluate(() => window.universalis.rilievoPronto()), 'rilievo caricato e disegnato');
-  check(await page.evaluate(() => window.universalis.markers().length > 30), 'un soldatino per ogni esercito');
+  // con la nebbia si vedono solo gli eserciti dei popoli scoperti, fuori dalle terre ignote
+  check(await page.evaluate(() => {
+    const g = window.universalis.ui.session.game, noti = g.scoperti;
+    const attesi = Object.values(g.eserciti).filter(a => noti.includes(a.owner) && noti.includes(g.province[a.prov].owner)).length;
+    const m = window.universalis.markers();
+    return m.length === attesi && attesi > 3 && attesi < Object.keys(g.eserciti).length && m.every(x => noti.includes(x.owner));
+  }), 'un soldatino per ogni esercito visibile, nessuno nella nebbia');
   await page.click('[data-modo="politica"]');
+
+  // --- nebbia (tappa 8e): le terre dei popoli non scoperti non dicono nulla
+  await clickProvince('bovianum');
+  check((await page.textContent('#provincia h2')) === 'Terre sconosciute', 'clic nella nebbia: terre sconosciute');
+  check(!(await page.textContent('#provincia')).includes('Sanniti'), 'la nebbia non nomina il popolo');
 
   // --- pannelli, eserciti e comandi (task 7)
   await clickProvince('roma');
