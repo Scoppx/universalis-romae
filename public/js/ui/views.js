@@ -456,8 +456,9 @@ export function importantNews(log, game, g) {
   return log.filter(tocca).map(e => formatLogEntry(e, game, g)).filter(Boolean);
 }
 
-export function rankingView(game, g) {
-  return ranking(game).filter(r => r.id === g || known(game, r.id)).map((r, i) => ({ pos: i + 1, nome: nome(game, r.id), punteggio: r.punteggio, vivo: r.vivo, tu: r.id === g }));
+// In partita solo i popoli scoperti; a partita finita (`tutti`) la classifica vera.
+export function rankingView(game, g, { tutti = false } = {}) {
+  return ranking(game).filter(r => tutti || r.id === g || known(game, r.id)).map((r, i) => ({ pos: i + 1, nome: nome(game, r.id), punteggio: r.punteggio, vivo: r.vivo, tu: r.id === g }));
 }
 
 const DOMANDE = {

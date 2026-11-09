@@ -229,8 +229,8 @@ function mostraPausa(motivo) {
     const [ev] = V.pendingEvents(g, giocatore);
     if (ev) finestra(H.eventoHtml(ev));
   }
-  else if (motivo === 'fine') finestra(H.rankingHtml('Fine della partita: 264 a.C.', V.rankingView(g, giocatore)));
-  else if (motivo === 'sconfitta') finestra(H.rankingHtml('Il tuo popolo è scomparso', V.rankingView(g, giocatore)));
+  else if (motivo === 'fine') finestra(H.rankingHtml('Fine della partita: 264 a.C.', V.rankingView(g, giocatore, { tutti: true })));
+  else if (motivo === 'sconfitta') finestra(H.rankingHtml('Il tuo popolo è scomparso', V.rankingView(g, giocatore, { tutti: true })));
 }
 
 function finestra(html) {

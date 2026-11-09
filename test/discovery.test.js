@@ -160,3 +160,11 @@ test('nebbia sulla mappa: la base si ridisegna quando scopri un popolo', async (
   g.scoperti = [...g.scoperti, 'sanniti'].sort();
   assert.notEqual(fillSignature(g, 'politica', 'roma'), prima);
 });
+
+test('nebbia: la classifica di fine partita mostra tutti i popoli', async () => {
+  const V = await import('../public/js/ui/views.js');
+  const g = roma();
+  const finale = V.rankingView(g, 'roma', { tutti: true });
+  assert.ok(finale.some(r => r.nome === 'Sanniti'));
+  assert.ok(finale.length > V.rankingView(g, 'roma').length);
+});
