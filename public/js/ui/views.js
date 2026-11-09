@@ -397,6 +397,7 @@ export function formatLogEntry(e, game, g) {
     case 'coalizione_guerra': return `La coalizione (${e.membri.map(N).join(', ')}) dichiara guerra a ${N(e.contro)}.`;
     case 'coalizione_sciolta': return `La coalizione contro ${N(e.contro)} si scioglie.`;
     case 'rivolta': return e.nazione !== g ? null : e.colonia ? `La colonia di ${P(e.prov)} si ribella!` : `Rivolta a ${P(e.prov)} contro ${N(e.nazione)}!`;
+    case 'scoperta': return `Hai scoperto ${N(e.nazione)}.`;
     case 'colonia_pronta': return `La colonia di ${P(e.prov)} è pronta.`;
     case 'logorato': return `L'esercito di ${N(e.nazione)} a ${P(e.prov)} si è sciolto per fame e malattie.`;
     case 'integrata': return `${P(e.prov)} è ormai parte di ${N(e.nazione)}.`;
