@@ -4,6 +4,7 @@ import { armyStrength, clamp, log, sliderOf, RIBELLI, difficultyOf } from './sta
 import { atWar, warBetween, sideOf } from './war.js';
 import { orderMove, distancesFrom } from './armies.js';
 import { friendly } from './diplomacy.js';
+import { colonySuppressed } from './culture.js';
 
 export function resolveBattles(game) {
   for (const a of Object.values(game.eserciti)) a.inBattaglia = false;
@@ -43,6 +44,7 @@ export function battleModifier(game, prov, side) {
   let m = (t.battaglia || 0) + difficultyOf(game, owner).dado;
   const controlla = side.some(a => a.owner === prov.controller);
   if (controlla) m += c.terreno[prov.terreno];
+  if (side.some(a => a.owner === prov.owner && a.owner === prov.controller)) m += c.difesaCasa ?? 0; // in casa propria
   if (prov.terreno === 'montagna') m += t.montagna || 0;
   if (n.stabilita >= c.stabilitaDado) m += 1;
   else if (n.stabilita <= -c.stabilitaDado) m -= 1;
@@ -71,10 +73,14 @@ export function battleDay(game, provId, sideA, sideB) {
   const sA = strength(sideA), sB = strength(sideB);
   const rA = rollD10(game) + battleModifier(game, prov, sideA) + 1;
   const rB = rollD10(game) + battleModifier(game, prov, sideB) + 1;
-  applyLosses(sideB, sA * rA * c.perdite, rA * c.morale * clamp(sA / Math.max(1, sB), 0.5, 2));
-  applyLosses(sideA, sB * rB * c.perdite, rB * c.morale * clamp(sB / Math.max(1, sA), 0.5, 2));
+  // il vantaggio del numero sul morale cresce piano e si ferma al doppio
+  const numero = r => clamp(r, 0.5, 2) ** (c.esponenteNumero ?? 1);
+  applyLosses(sideB, sA * rA * c.perdite, rA * c.morale * numero(sA / Math.max(1, sB)));
+  applyLosses(sideA, sB * rB * c.perdite, rB * c.morale * numero(sB / Math.max(1, sA)));
   const beaten = side => side.every(a => a.morale <= 0 || a.fanteria + a.cavalleria < c.minimoUomini);
-  const aLost = beaten(sideA), bLost = beaten(sideB);
+  // rotta: chi resta con meno di una quota degli uomini nemici è travolto, qualunque sia il morale
+  const rotta = (side, altro) => men(side) < men(altro) * (c.rotta ?? 0);
+  const aLost = beaten(sideA) || rotta(sideA, sideB), bLost = beaten(sideB) || rotta(sideB, sideA);
   if (!aLost && !bLost) return null;
   // se cadono entrambe, perde chi ha meno uomini
   const loser = aLost && bLost ? (men(sideA) <= men(sideB) ? sideA : sideB) : (aLost ? sideA : sideB);
@@ -82,6 +88,7 @@ export function battleDay(game, provId, sideA, sideB) {
   recordBattle(game, winner[0].owner, loser[0].owner);
   log(game, { tipo: 'battaglia', prov: provId, vincitore: winner[0].owner, sconfitto: loser[0].owner });
   for (const a of loser) retreat(game, a);
+  if (loser[0].owner === RIBELLI) colonySuppressed(game, provId, winner[0].owner);
   return winner[0].owner;
 }
 

@@ -732,15 +732,28 @@
  "orde": {
   "insubri": {
    "regione": "orda_insubri",
-   "ingresso": "eporedia"
+   "ingresso": "eporedia",
+   "zona": [
+    "orda_insubri",
+    "orda_boi"
+   ]
   },
   "boi": {
    "regione": "orda_boi",
-   "ingresso": "mantua"
+   "ingresso": "mantua",
+   "zona": [
+    "orda_insubri",
+    "orda_boi",
+    "orda_senoni"
+   ]
   },
   "senoni": {
    "regione": "orda_senoni",
-   "ingresso": "spina"
+   "ingresso": "spina",
+   "zona": [
+    "orda_boi",
+    "orda_senoni"
+   ]
   }
  }
 }

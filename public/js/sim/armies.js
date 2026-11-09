@@ -1,5 +1,5 @@
 // Eserciti: reclutamento, percorsi e movimento giornaliero.
-import { createArmy, strettoKey, maxManpower } from './state.js';
+import { createArmy, strettoKey, maxManpower, log, RIBELLI, isHorde } from './state.js';
 import { atWar } from './war.js';
 import { friendly } from './diplomacy.js';
 
@@ -167,4 +167,31 @@ export function disbandArmies(game, nationId, ids) {
     delete game.eserciti[a.id];
   }
   return { ok: true };
+}
+
+// Logoramento al mese: 0 in casa propria o di un amico (posseduta o controllata), per ribelli e orde;
+// altrimenti una base, più un tanto per gli uomini oltre quelli che la provincia può sfamare.
+export function attritionRate(game, army) {
+  if (army.owner === RIBELLI || isHorde(game, army.owner)) return 0;
+  const p = game.province[army.prov], o = army.owner, l = game.balance.logoramento;
+  const amica = x => x === o || friendly(game, o, x);
+  if (amica(p.owner) || amica(p.controller)) return 0;
+  const uomini = army.fanteria + army.cavalleria;
+  const capacita = Math.max(1, p.uomini * l.sfamaPerUomo);
+  return Math.min(l.massimo, l.base + l.eccesso * Math.max(0, uomini / capacita - 1));
+}
+
+// Il primo del mese: fame e malattie in terra nemica; sotto il minimo l'esercito si scioglie.
+export function monthlyAttrition(game) {
+  const min = game.balance.combattimento.minimoUomini;
+  for (const a of Object.values(game.eserciti)) {
+    const r = attritionRate(game, a);
+    if (!r) continue;
+    a.fanteria -= Math.round(a.fanteria * r);
+    a.cavalleria -= Math.round(a.cavalleria * r);
+    if (a.fanteria + a.cavalleria < min) {
+      delete game.eserciti[a.id];
+      log(game, { tipo: 'logorato', nazione: a.owner, prov: a.prov });
+    }
+  }
 }

@@ -116,6 +116,9 @@ test('due risposte di guerra lo stesso giorno: una sola dichiarazione', async ()
   await ai.flush();
   const cmds = ai.controller(g, 'roma');
   assert.equal(cmds.filter(c => c.tipo === 'dichiara_guerra').length, 1);
+  const { warGoal } = await import('../public/js/ai/rules.js');
+  const d = cmds.find(c => c.tipo === 'dichiara_guerra');
+  assert.deepEqual(d.obiettivo, warGoal(g, 'roma', d.contro)); // anche Jev combatte per un obiettivo
   assert.ok(records.some(r => r.domande.some(d => d.fonte === 'superata')));
 });
 

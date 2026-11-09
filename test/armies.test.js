@@ -157,3 +157,59 @@ test('sciogliere un esercito: non costa più, gli uomini tornano nella riserva f
   assert.equal(g.nazioni.roma.uomini, Math.min(maxManpower(g, 'roma'), prima + uomini));
   assert.equal(applyCommand(g, { tipo: 'sciogli', nazione: 'roma', eserciti: [] }).motivo, 'nessun esercito scelto');
 });
+
+test('logoramento: in terra nemica si perdono uomini ogni mese, di più se l\'esercito è grande', async () => {
+  const { attritionRate, monthlyAttrition } = await import('../public/js/sim/armies.js');
+  const { ensureRebels } = await import('../public/js/sim/culture.js');
+  const g = makeGame();
+  for (const a of Object.values(g.eserciti)) delete g.eserciti[a.id];
+  declareWar(g, 'roma', 'volsci');
+  g.province.c.uomini = 5; // sfama 10.000 uomini
+  const a = createArmy(g, 'roma', 'c', 10000, 0);
+  assert.ok(Math.abs(attritionRate(g, a) - 0.03) < 1e-9);
+  const b = createArmy(g, 'roma', 'f', 0, 0);
+  g.province.f.uomini = 5; b.fanteria = 20000;
+  assert.ok(Math.abs(attritionRate(g, b) - 0.04) < 1e-9);
+  b.fanteria = 200000;
+  assert.equal(attritionRate(g, b), g.balance.logoramento.massimo);
+  const casa = createArmy(g, 'roma', 'a', 10000, 0), alleato = createArmy(g, 'roma', 'd', 10000, 0);
+  g.nazioni.roma.alleati.push('latini'); g.nazioni.latini.alleati.push('roma');
+  assert.equal(attritionRate(g, casa), 0);
+  assert.equal(attritionRate(g, alleato), 0);
+  ensureRebels(g);
+  assert.equal(attritionRate(g, createArmy(g, 'ribelli', 'c', 10000, 0)), 0);
+  monthlyAttrition(g);
+  assert.equal(a.fanteria, 9700);
+  assert.equal(casa.fanteria, 10000);
+});
+
+test('logoramento: un esercito ridotto sotto il minimo sparisce senza lasciare tracce', async () => {
+  const { monthlyAttrition } = await import('../public/js/sim/armies.js');
+  const g = makeGame();
+  for (const a of Object.values(g.eserciti)) delete g.eserciti[a.id];
+  declareWar(g, 'roma', 'volsci');
+  const a = createArmy(g, 'roma', 'c', 102, 0);
+  a.inBattaglia = true;
+  g.log = [];
+  monthlyAttrition(g);
+  assert.equal(g.eserciti[a.id], undefined);
+  assert.ok(g.log.some(e => e.tipo === 'logorato' && e.nazione === 'roma' && e.prov === 'c'));
+  for (let i = 0; i < 5; i++) advanceDay(g); // nessuna battaglia o assedio appeso a un esercito sparito
+  assert.ok(Object.values(g.eserciti).every(x => g.province[x.prov]));
+});
+
+test('logoramento nella lista degli eserciti', async () => {
+  const V = await import('../public/js/ui/views.js');
+  const H = await import('../public/js/ui/panels.js');
+  const g = makeGame();
+  for (const a of Object.values(g.eserciti)) delete g.eserciti[a.id];
+  declareWar(g, 'roma', 'volsci');
+  g.province.c.uomini = 5;
+  createArmy(g, 'roma', 'c', 10000, 0);
+  createArmy(g, 'roma', 'a', 5000, 0);
+  const v = V.armiesView(g, 'roma');
+  assert.deepEqual(v.map(x => x.logoramento), [3, 0]);
+  const html = H.esercitiHtml(v, V.selectionActions(g, 'roma', []));
+  assert.match(html, /logoramento 3%\/mese/);
+  assert.equal((html.match(/logoramento/g) ?? []).length, 1);
+});

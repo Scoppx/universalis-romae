@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeGame } from './fixtures.js';
+import { makeGame, senzaInfluenza } from './fixtures.js';
 import { loadData } from '../tools/load-data.js';
 import { declareWar, proposePeace, makePeace } from '../public/js/sim/war.js';
 import { createArmy } from '../public/js/sim/state.js';
@@ -65,13 +65,13 @@ test('governo', () => {
 });
 
 test('provincia: malcontento, assimilazione, colonia, azioni', () => {
-  const g = makeGame();
+  const g = senzaInfluenza(makeGame());
   g.province.b.cultura = 'volsca';
   g.province.b.assimilazione = 42.7;
   const v = V.provinceInfo(g, 'b', 'roma');
   assert.equal(v.malcontento, 3);
   assert.equal(v.assimilazione, 42);
-  assert.equal(v.colonia, false);
+  assert.equal(v.colonia, null);
   assert.equal(v.azioni.colonia.motivo, 'denaro insufficiente');
   assert.equal(v.azioni.fortifica.costo, 15);
   assert.equal(V.provinceInfo(g, 'a', 'roma').assimilazione, null);
@@ -88,7 +88,7 @@ test('notizie di rivolte e indipendenze', () => {
 });
 
 test('mappa del malcontento', () => {
-  const g = makeGame();
+  const g = senzaInfluenza(makeGame());
   assert.equal(provinceFill(g, g.province.b, 'malcontento', 'roma'), 'hsl(120, 55%, 50%)');
   g.province.b.cultura = 'volsca';
   assert.equal(provinceFill(g, g.province.b, 'malcontento', 'roma'), 'hsl(84, 55%, 50%)');
@@ -520,7 +520,7 @@ test('diplomazia: integra e libera per i tuoi federati, notizie', () => {
   g.nazioni.volsci.foedusDal = 0;
   const d = V.diplomacyView(g, 'roma').find(x => x.id === 'volsci');
   assert.equal(d.stato, 'federato');
-  assert.equal(d.azioni.integra, 'foedus da troppo poco: ancora 10 anni');
+  assert.equal(d.azioni.integra, 'foedus da troppo poco: ancora 20 anni');
   assert.equal(d.azioni.libera, null);
   assert.equal(d.costoIntegrazione, 20);
   assert.equal(V.diplomacyView(g, 'roma').find(x => x.id === 'latini').azioni.libera, 'non è tuo federato');
@@ -620,4 +620,21 @@ test('ambizione nel Governo (protetta) e nella scheda iniziale', () => {
   const roma = V.peopleCards(data.popoli, data.balance, data.ambizioni).find(c => c.id === 'roma');
   assert.equal(roma.ambizione, "Conquista l'Italia");
   assert.match(H.cardDetailHtml(roma), /Ambizione: <b>Conquista l&#39;Italia<\/b>/);
+});
+
+test('notizie delle conquiste lente', () => {
+  const g = makeGame();
+  const t = e => V.formatLogEntry(e, g, 'roma');
+  assert.equal(t({ tipo: 'colonia_pronta', prov: 'b', nazione: 'roma' }), 'La colonia di B è pronta.');
+  assert.equal(t({ tipo: 'rivolta', prov: 'b', nazione: 'roma', colonia: true }), 'La colonia di B si ribella!');
+  assert.equal(t({ tipo: 'logorato', prov: 'c', nazione: 'roma' }), "L'esercito di roma a C si è sciolto per fame e malattie.");
+  assert.equal(t({ tipo: 'integrata', prov: 'd', nazione: 'roma' }), 'D è ormai parte di roma.');
+  assert.equal(t({ tipo: 'rinascita', prov: 'd', nazione: 'latini', da: 'roma' }), 'latini rinasce a D.');
+  const imp = e => V.importantNews([e], g, 'roma').length;
+  assert.equal(imp({ tipo: 'colonia_pronta', prov: 'b', nazione: 'roma' }), 1);
+  assert.equal(imp({ tipo: 'colonia_pronta', prov: 'c', nazione: 'volsci' }), 0);
+  assert.equal(imp({ tipo: 'logorato', prov: 'c', nazione: 'roma' }), 1);
+  assert.equal(imp({ tipo: 'integrata', prov: 'd', nazione: 'roma' }), 1);
+  assert.equal(imp({ tipo: 'rinascita', prov: 'd', nazione: 'latini', da: 'roma' }), 1);
+  assert.equal(imp({ tipo: 'rinascita', prov: 'f', nazione: 'volsci', da: 'latini' }), 0);
 });

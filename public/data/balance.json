@@ -56,7 +56,10 @@
       "palude": 1
     },
     "stabilitaDado": 2,
-    "ritirataPerdita": 0.1
+    "ritirataPerdita": 0.1,
+    "esponenteNumero": 0.25,
+    "difesaCasa": 1.5,
+    "rotta": 0.2
   },
   "assedio": {
     "base": 0.02,
@@ -75,12 +78,14 @@
     "quotaPace": 0.5,
     "presaAlleato": 10
   },
-  "orde": { "eserciti": 3, "fanteria": 7000, "cavalleria": 1000, "insediamento": 2, "saccheggio": 6 },
-  "ambizioni": { "bonusSopravvivenza": 15, "bonusRegione": 30, "quotaRegione": 0.6, "preferenzaRegione": 1.5, "prudenza": 1.5 },
+  "orde": { "eserciti": 3, "fanteria": 7000, "cavalleria": 1000, "insediamento": 2, "saccheggio": 6, "quotaZona": 0.6, "quotaItaliaZona": 0.15, "quotaItalia": 0.3 },
+  "ambizioni": { "bonusSopravvivenza": 15, "bonusRegione": 30, "quotaRegione": 0.6, "preferenzaRegione": 1.5, "prudenza": 1.5, "alleanzaSconto": 20 },
   "punteggio": {
     "culturaPropria": 1
   },
   "ia": {
+    "obiettivoProvince": 2,
+    "obiettivoAnni": 5,
     "rapportoGuerra": 2,
     "pacePunteggio": 30,
     "resaPunteggio": -60,
@@ -145,6 +150,10 @@
     "assimilazioneAccentramento": 0.1,
     "malcontentoAccentramento": 0.2
   },
+  "influenza": { "vicinoStraniero": 0.35, "vicinoTuo": 0.3, "staccata": 2, "distanzaSoglia": 4, "perPasso": 0.25, "massimo": 4 },
+  "rivincita": { "anni": 50 },
+  "logoramento": { "base": 0.03, "sfamaPerUomo": 2000, "eccesso": 0.01, "massimo": 0.1 },
+  "colonie": { "anniMin": 10, "anniMax": 20, "rivolta": 0.02, "guarnigione": 1000, "perditaRivolta": 25 },
   "cultura": {
     "anniAssimilazione": 15,
     "malcontentoCultura": 3,
@@ -214,7 +223,9 @@
     "massimo": 1
   },
   "foedus": {
-    "anniIntegrazione": 10,
+    "anniIntegrazione": 20,
+    "anniInIntegrazione": 20,
+    "malcontentoIntegrazione": 2,
     "relazioneIntegrazione": 100,
     "costoPerTassa": 10,
     "infamia": 0.5,

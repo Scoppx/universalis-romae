@@ -92,9 +92,10 @@ function validateGame(s, data) {
     if (n.coalizioneDal !== undefined && n.coalizioneDal !== null && !isInt(n.coalizioneDal)) return `popolo ${k}`;
     if (n.foedusDal !== undefined && n.foedusDal !== null && !isInt(n.foedusDal)) return `popolo ${k}`;
     if (n.orda !== undefined && n.orda !== null && !(isObj(n.orda) && data.ambizioni?.orde?.[k]?.regione === n.orda.regione &&
-      (n.orda.prima === null || provincia(n.orda.prima)))) return `popolo ${k}`;
+      (n.orda.prima === null || provincia(n.orda.prima)) && (n.orda.bersaglio === undefined || attiva(n.orda.bersaglio)))) return `popolo ${k}`;
     if (n.ambizioneRaggiunta !== undefined && n.ambizioneRaggiunta !== null && !isInt(n.ambizioneRaggiunta)) return `popolo ${k}`;
     if (n.ultimoSlider !== undefined && n.ultimoSlider !== null && !isInt(n.ultimoSlider)) return `popolo ${k}`;
+    if (n.rivendicazioni !== undefined && (!isObj(n.rivendicazioni) || !Object.entries(n.rivendicazioni).every(([q, v]) => provincia(q) && isInt(v)))) return `popolo ${k}`;
     for (const campo of ['pretesti', 'ambascerie', 'ultimatumInviati', 'ultimatumAccettati']) {
       if (n[campo] !== undefined && (!isObj(n[campo]) || !Object.entries(n[campo]).every(([o, v]) => attiva(o) && isInt(v)))) return `popolo ${k}`;
     }
@@ -106,6 +107,8 @@ function validateGame(s, data) {
     if (p.assimilazione !== undefined && !(isNum(p.assimilazione) && p.assimilazione >= 0 && p.assimilazione <= 100)) return `provincia ${k}`;
     if (p.assimilazioneDi !== undefined && !attiva(p.assimilazioneDi)) return `provincia ${k}`;
     if (p.colonia !== undefined && p.colonia !== null && !attiva(p.colonia)) return `provincia ${k}`;
+    if (p.integrazione !== undefined && p.integrazione !== null && !(isObj(p.integrazione) && attiva(p.integrazione.da) && isInt(p.integrazione.fine) && (p.integrazione.a === undefined || attiva(p.integrazione.a)))) return `provincia ${k}`;
+    if (p.coloniaProgresso !== undefined && p.coloniaProgresso !== null && !(isNum(p.coloniaProgresso) && p.coloniaProgresso >= 0 && p.coloniaProgresso <= 100)) return `provincia ${k}`;
     if (p.ribelliDal !== undefined && p.ribelliDal !== null && !(isInt(p.ribelliDal) && p.ribelliDal >= 0)) return `provincia ${k}`;
     if (p.assedio !== undefined && p.assedio !== null && !(isObj(p.assedio) && nazione(p.assedio.nazione) && isNum(p.assedio.punti) && p.assedio.punti >= 0 && p.assedio.punti <= 100)) return `provincia ${k}`;
   }
@@ -120,6 +123,8 @@ function validateGame(s, data) {
   for (const [k, w] of Object.entries(g.guerre)) {
     if (!ID.test(k) || !isObj(w) || w.id !== k || !isInt(w.inizio) || !isNum(w.battaglie)) return `guerra ${k}`;
     if (![w.attaccanti, w.difensori].every(l => Array.isArray(l) && l.length > 0 && l.every(attiva))) return `guerra ${k}`;
+    if (w.obiettivo !== undefined && !(isObj(w.obiettivo) && attiva(w.obiettivo.nazione) && Array.isArray(w.obiettivo.province) &&
+      w.obiettivo.province.length > 0 && w.obiettivo.province.every(provincia))) return `guerra ${k}`;
   }
   const TIPI = ['pace', 'alleanza', 'foedus', 'tributo', 'ultimatum', 'chiamata'];
   for (const [k, p] of Object.entries(g.proposte)) {

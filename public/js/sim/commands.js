@@ -12,7 +12,7 @@ import { orderedRetreat, fallBack } from './combat.js';
 export function applyCommand(game, cmd) {
   switch (cmd.tipo) {
     case 'dichiara_guerra':
-      return declareWar(game, cmd.nazione, cmd.contro);
+      return declareWar(game, cmd.nazione, cmd.contro, cmd.obiettivo ?? null);
     case 'muovi': {
       const a = game.eserciti[cmd.esercito];
       if (!a || a.owner !== cmd.nazione) return { ok: false, motivo: 'esercito non tuo' };

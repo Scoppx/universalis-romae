@@ -19,8 +19,11 @@ export function cardDetailHtml(c) {
 export function provinceHtml(v) {
   const righe = [['Proprietario', v.proprietario.nome], ...(v.occupante ? [['Occupata da', v.occupante.nome]] : []),
     ['Cultura', v.cultura], ['Terreno', v.terreno], ['Tasse', v.tasse], ['Uomini', v.uomini], ['Fortificazione', v.fort],
-    ['Malcontento', `${v.malcontento}/10`], ...(v.assimilazione !== null && v.assimilazione !== undefined ? [['Assimilazione', `${v.assimilazione}%`]] : []),
-    ...(v.colonia ? [['Colonia', 'sì']] : [])];
+    ['Malcontento', `${v.malcontento}/10`],
+    ...(v.influenza?.valore > 0 ? [['Influenza', `${v.influenza.valore} a sfavore — ${v.influenza.cause.join(', ')}`]] : []), ...(v.assimilazione !== null && v.assimilazione !== undefined ? [['Assimilazione', `${v.assimilazione}%`]] : []),
+    ...(v.integrazione ? [['In integrazione', `fino al ${v.integrazione} a.C.`]] : []),
+    ...(v.colonia ? [['Colonia', v.colonia.pronta === null ? 'pronta' : `${v.colonia.progresso}% (pronta nel ${v.colonia.pronta} a.C.)` +
+      (v.colonia.rischio ? ` — ${v.colonia.rischio}: rischio di rivolta` : '')]] : [])];
   const eserciti = v.eserciti.length
     ? v.eserciti.map(e => `<div class="riga"><span>${esc(e.nazione)}: ${esc(e.uomini)} uomini, morale ${esc(e.morale)}</span>` +
       (e.mio ? `<button data-azione="seleziona-esercito" data-id="${esc(e.id)}" title="Seleziona questo esercito: poi clic destro sulla mappa per mandarlo dove vuoi">Seleziona</button>` +
@@ -71,13 +74,18 @@ const SPIEGA = {
   ultimatum: 'Chiedi la provincia scelta nel menu: se rifiuta, hai un pretesto di guerra.',
   dichiara: 'Apre la conferma con gli schieramenti: la guerra parte solo se confermi.',
   'prepara-guerra': 'Apre la conferma con gli schieramenti: la guerra parte solo se confermi.',
-  colonia: 'Fonda una colonia: l\'assimilazione della provincia va al doppio e il malcontento scende di 1.',
+  colonia: 'Fonda una colonia: si forma in 10–20 anni (di più dove l\'influenza è degli altri); finché non è pronta tienici un esercito di almeno 1000 uomini, o con la stabilità negativa può ribellarsi. Pronta, l\'assimilazione va al doppio e il malcontento scende di 1.',
   fortifica: 'Alza la fortificazione di un livello: assediare questa provincia diventa più lento.'
 };
 
 function bottone(azione, id, testo, motivo, spiegazione = SPIEGA[azione]) {
   return `<button class="piccolo" data-azione="${azione}" data-id="${esc(id)}"${motivo ? ` disabled title="${esc(motivo)}"` : ` title="${esc(spiegazione ?? testo)}"`}>${esc(testo)}</button>`;
 }
+
+const elencoRiv = l => l.map(r => `${esc(r.nome)} (fino al ${esc(r.fino)} a.C.)`).join(', ');
+const rivendicazioni = d => !d.rivendicazioni ? '' :
+  (d.rivendicazioni.loro.length ? `<div class="muto">Rivendicazioni di ${esc(d.nome)}: ${elencoRiv(d.rivendicazioni.loro)}</div>` : '') +
+  (d.rivendicazioni.mie.length ? `<div class="muto">Rivendichi: ${elencoRiv(d.rivendicazioni.mie)}</div>` : '');
 
 export function diplomaziaHtml(list, coalizione = null) {
   const avviso = coalizione ? `<div class="avviso-coalizione"><b>Coalizione contro di te</b>: ${coalizione.membri.map(esc).join(', ')}. ` +
@@ -89,6 +97,7 @@ export function diplomaziaHtml(list, coalizione = null) {
       `${d.tregua ? ` ${d.stato === 'tregua' ? '' : '· tregua '}${esc(d.tregua)}` : ''}` +
       `${d.coalizione ? ' · <span class="guerra">coalizione contro di te</span>' : ''}</span></span>` +
       `<span class="rel" title="relazione ${esc(d.relazione)}"><span style="width:${pct}%"></span></span></div>` +
+      rivendicazioni(d) +
       '<div class="comandi">' +
       bottone('ambasceria', d.id, 'Ambasceria', d.azioni.ambasceria) +
       (d.stato === 'alleato' ? bottone('rompi', d.id, 'Rompi alleanza', d.azioni.rompi)
@@ -121,6 +130,7 @@ export function esercitiHtml(list, azioni) {
       `${esc(a.fanteria)} fanti, ${esc(a.cavalleria)} cavalieri, morale ${esc(a.morale)}` +
       (a.destinazione ? ` → ${esc(a.destinazione)}` : '') +
       (a.inBattaglia ? ' <span class="guerra">in battaglia</span>' : '') +
+      (a.logoramento ? ` <span class="guerra" title="Fame e malattie in terra nemica: rientra in terre tue o alleate">logoramento ${esc(a.logoramento)}%/mese</span>` : '') +
       `</span><button data-azione="seleziona-esercito" data-id="${esc(a.id)}" title="Seleziona questo esercito e centra la mappa su di lui">Seleziona</button></div>`).join('') +
     '<p class="muto">Clic sul soldatino per selezionarlo, Maiuscolo+clic o Maiuscolo+trascina per sceglierne più d\'uno, clic destro sulla destinazione.</p>';
 }

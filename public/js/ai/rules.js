@@ -7,7 +7,7 @@ import { eventDef } from '../sim/events.js';
 import { assaultChance, checkAssault } from '../sim/siege.js';
 
 export { power };
-import { atWar, inTruce, hasPretext, sideOf, enemiesOf, scoreFor, peaceCost, validTerms } from '../sim/war.js';
+import { atWar, inTruce, hasPretext, sideOf, enemiesOf, scoreFor, peaceCost, validTerms, claimsOn } from '../sim/war.js';
 import { distancesFrom } from '../sim/armies.js';
 import { relation, friendly, checkProposal, checkEmbassy, checkLeaveFoedus, forzaDifesa } from '../sim/diplomacy.js';
 import { stabilityCost } from '../sim/economy.js';
@@ -64,9 +64,12 @@ export function enemiesOfNation(game, id) {
 
 export function warCandidates(game, id) {
   const mine = power(game, id), confinanti = neighborsOf(game, id);
+  // per riprendersi terre rivendicate si conta anche sugli alleati, che verranno chiamati
+  const conAlleati = o => mine + game.nazioni[id].alleati
+    .filter(x => game.nazioni[x]?.vivo && !friendly(game, x, o)).reduce((t, x) => t + power(game, x), 0);
   return game.ordine
     .filter(o => o !== id && game.nazioni[o].vivo && !inTruce(game, id, o) && !atWar(game, id, o) && !friendly(game, id, o) && confinanti.has(o))
-    .map(o => ({ id: o, rapporto: mine / Math.max(1, power(game, o)) }))
+    .map(o => ({ id: o, rapporto: (claimsOn(game, id, o).length ? conAlleati(o) : mine) / Math.max(1, power(game, o)) }))
     .sort((a, b) => b.rapporto - a.rapporto || a.id.localeCompare(b.id));
 }
 
@@ -125,11 +128,46 @@ export function ultimatumDecision(game, id) {
   return prov ? [{ tipo: 'proponi', nazione: id, genere: 'ultimatum', verso: best.id, provincia: prov.id }] : [];
 }
 
+// Un'alleanza si accetta con relazione sufficiente; con un nemico comune più forte si chiude un occhio.
+export function acceptsAlliance(game, chi, da) {
+  const comune = game.ordine.some(x => x !== chi && x !== da && game.nazioni[x].vivo &&
+    relation(game, chi, x) < 0 && relation(game, da, x) < 0 && power(game, x) > power(game, chi));
+  const sconto = comune ? game.balance.ambizioni?.alleanzaSconto ?? 0 : 0;
+  return relation(game, chi, da) >= game.balance.diplomazia.alleanzaMinRelazione - sconto;
+}
+
+// Chi rivendica terre altrui cerca un alleato tra i nemici di chi le tiene: prima chi rivendica anche lui, poi chi
+// lo odia di più.
+function revengeAlly(game, id) {
+  for (const x of game.ordine) {
+    if (!game.nazioni[x].vivo || !claimsOn(game, id, x).length) continue;
+    const ok = o => o !== id && o !== x && game.nazioni[o].vivo && game.ordine.includes(o) &&
+      relation(game, o, x) < 0 && !checkProposal(game, id, 'alleanza', o) && acceptsAlliance(game, o, id); // solo chi direbbe sì
+    const scelto = game.ordine.filter(ok).sort((a, b) =>
+      Number(claimsOn(game, b, x).length > 0) - Number(claimsOn(game, a, x).length > 0) ||
+      relation(game, a, x) - relation(game, b, x) || (a < b ? -1 : 1))[0];
+    if (scelto) return scelto;
+  }
+  return null;
+}
+
+// Obiettivo di una guerra dell'IA: le province rivendicate, altrimenti le più ricche di confine.
+export function warGoal(game, id, target) {
+  const riv = claimsOn(game, id, target);
+  if (riv.length) return riv;
+  return Object.values(game.province)
+    .filter(p => p.owner === target && p.vicini.some(v => game.province[v].owner === id))
+    .sort((a, b) => b.tasse - a.tasse || (a.id < b.id ? -1 : 1))
+    .slice(0, game.balance.ia.obiettivoProvince).map(p => p.id);
+}
+
 export function diplomacyInitiatives(game, id) {
   const n = game.nazioni[id], d = game.balance.diplomazia, mine = power(game, id);
   // un federato che è diventato più forte del suo protettore se ne va
   if (n.protettore) return mine > power(game, n.protettore) && !checkLeaveFoedus(game, id) ? [{ tipo: 'esci_foedus', nazione: id }] : [];
   const byId = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  const rivincita = revengeAlly(game, id);
+  if (rivincita) return [{ tipo: 'proponi', nazione: id, genere: 'alleanza', verso: rivincita }];
   const confinanti = neighborsOf(game, id);
   const vicini = game.ordine.filter(o => o !== id && game.nazioni[o].vivo && confinanti.has(o) && !atWar(game, id, o));
   const foedus = vicini.filter(o => !checkProposal(game, id, 'foedus', o)).sort(byId)[0];
@@ -169,10 +207,24 @@ export function warDecision(game, id) {
   const amb = game.balance.ambizioni, a = ambitionOf(game, id);
   const soglia = game.balance.ia.rapportoGuerra * (a?.tipo === 'sopravvivere' ? amb?.prudenza ?? 1 : 1);
   const nella = new Set(ambitionTargets(game, id));
-  const peso = c => c.rapporto * (nella.has(c.id) ? amb?.preferenzaRegione ?? 1 : 1);
+  const preferito = c => nella.has(c.id) || claimsOn(game, id, c.id).length > 0; // la sua regione o terre rivendicate
+  const peso = c => c.rapporto * (preferito(c) ? amb?.preferenzaRegione ?? 1 : 1);
   const best = legalWarTargets(game, id).filter(c => c.rapporto >= soglia)
     .sort((x, y) => peso(y) - peso(x) || x.id.localeCompare(y.id))[0];
-  return best ? [{ tipo: 'dichiara_guerra', nazione: id, contro: best.id }] : [];
+  return best ? [{ tipo: 'dichiara_guerra', nazione: id, contro: best.id, obiettivo: warGoal(game, id, best.id) }] : [];
+}
+
+// Guerra con un obiettivo: prese le province obiettivo si chiede la pace per quelle; senza risultati dopo qualche
+// anno, o se l'obiettivo non è più del nemico, pace bianca.
+function goalPeace(game, war, id, side, enemySide) {
+  const ob = war.obiettivo.province.filter(p => war[enemySide].includes(game.province[p]?.owner));
+  const bianca = { tipo: 'proponi_pace', nazione: id, guerra: war.id, termini: { ricevente: id, province: [] } };
+  if (!ob.length) return bianca;
+  const t = { ricevente: id, province: ob };
+  if (ob.every(p => war[side].includes(game.province[p].controller)) && !validTerms(game, war, id, t)) {
+    return { tipo: 'proponi_pace', nazione: id, guerra: war.id, termini: t };
+  }
+  return game.day - war.inizio >= game.balance.ia.obiettivoAnni * 365 ? bianca : null;
 }
 
 export function peaceProposals(game, id) {
@@ -186,6 +238,11 @@ export function peaceProposals(game, id) {
     const enemyLeader = enemiesOf(war, side)[0];
     const s = scoreFor(game, war, id);
     const byTax = (a, b) => b.tasse - a.tasse || a.id.localeCompare(b.id);
+    if (war.obiettivo?.nazione === id && s > ia.resaPunteggio) {
+      const pace = goalPeace(game, war, id, side, enemySide);
+      if (pace) cmds.push(pace);
+      continue;
+    }
     if (s >= ia.pacePunteggio) {
       const occupied = Object.values(game.province)
         .filter(p => war[enemySide].includes(p.owner) && war[side].includes(p.controller)).sort(byTax);
@@ -231,7 +288,7 @@ export function answerProposals(game, id) {
           (p.termini.province.length === 0 && !p.termini.denari && game.day - war.inizio >= ia.stanchezzaAnni * 365); // stanchezza: solo la pace bianca
         break;
       }
-      case 'alleanza': accetta = relation(game, id, p.da) >= d.alleanzaMinRelazione; break;
+      case 'alleanza': accetta = acceptsAlliance(game, id, p.da); break;
       case 'foedus': accetta = relation(game, id, p.da) >= d.foedusMinRelazione; break;
       case 'tributo': accetta = power(game, p.da) >= 2 * power(game, id); break;
       case 'ultimatum': accetta = power(game, p.da) >= d.ultimatumRapporto * forzaDifesa(game, id); break; // con i suoi alleati
@@ -241,6 +298,23 @@ export function answerProposals(game, id) {
     cmds.push({ tipo: 'rispondi', nazione: id, proposta: p.id, accetta });
   }
   return cmds;
+}
+
+// Colonie in formazione → esercito (fermo, abbastanza grande) che le presidia: prima chi è già lì, poi il più grande.
+function garrisonPlan(game, id, armies) {
+  const min = game.balance.colonie?.guarnigione ?? Infinity, plan = new Map();
+  const colonie = Object.values(game.province)
+    .filter(p => p.owner === id && p.colonia === id && (p.coloniaProgresso ?? 100) < 100).map(p => p.id).sort();
+  const liberi = armies.filter(a => !a.inBattaglia && !a.percorso.length && a.fanteria + a.cavalleria >= min);
+  for (const c of colonie) {
+    const usati = new Set(plan.keys());
+    const qui = liberi.find(a => a.prov === c && !usati.has(a.id));
+    const grande = [...liberi].filter(a => !usati.has(a.id))
+      .sort((x, y) => (y.fanteria + y.cavalleria) - (x.fanteria + x.cavalleria) || (x.id < y.id ? -1 : 1))[0];
+    const scelto = qui ?? grande;
+    if (scelto) plan.set(scelto.id, c);
+  }
+  return plan;
 }
 
 export function armyOrders(game, id) {
@@ -253,10 +327,13 @@ export function armyOrders(game, id) {
   const ribelliIn = new Set(Object.values(game.eserciti).filter(e => e.owner === RIBELLI).map(e => e.prov));
   const rivolte = Object.values(game.province).filter(p => p.owner === id && (p.controller === RIBELLI || ribelliIn.has(p.id)));
   const pronti = [], assalti = new Set();
+  // in pace: un esercito abbastanza grande di guarnigione in ogni colonia in formazione, gli altri a casa
+  const presidi = !enemies.length && !rivolte.length ? garrisonPlan(game, id, armies) : new Map();
   for (const a of armies) {
     if (a.inBattaglia || a.percorso.length) continue;
     if (!enemies.length && !rivolte.length) {
-      if (a.prov !== capital) cmds.push({ tipo: 'muovi', nazione: id, esercito: a.id, verso: capital });
+      const dove = presidi.get(a.id) ?? capital;
+      if (a.prov !== dove) cmds.push({ tipo: 'muovi', nazione: id, esercito: a.id, verso: dove });
       continue;
     }
     const here = game.province[a.prov];
@@ -283,8 +360,11 @@ export function armyOrders(game, id) {
     if (scelto) assegnati.set(scelto.a.id, p.id);
   }
   // solo province tenute da un nemico: quelle occupate da un terzo non si possono assediare
+  // nelle guerre con un obiettivo si va solo sulle province obiettivo (le proprie si difendono sempre)
+  const limiti = Object.values(game.guerre).filter(w => w.obiettivo?.nazione === id);
+  const fuoriObiettivo = p => limiti.some(w => enemiesOf(w, sideOf(w, id)).includes(p.owner) && !w.obiettivo.province.includes(p.id));
   const nemiche = Object.values(game.province).filter(p =>
-    enemies.includes(p.controller) && (p.owner === id || enemies.includes(p.owner)));
+    enemies.includes(p.controller) && (p.owner === id || enemies.includes(p.owner)) && !(p.owner !== id && fuoriObiettivo(p)));
   const targets = [...nemiche, ...rivolte.filter(p => !nemiche.includes(p))];
   const ob = game.nazioni[id].obiettivo;
   for (const { a, dist } of pronti) {

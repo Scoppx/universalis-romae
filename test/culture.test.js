@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeGame } from './fixtures.js';
+import { makeGame, senzaInfluenza } from './fixtures.js';
 import { applyCommand } from '../public/js/sim/commands.js';
 import { malcontent, assimilationRate, monthlyCulture, colonyCost, checkColony, checkFortify, fortCost, overextension } from '../public/js/sim/culture.js';
 import { advanceDay } from '../public/js/sim/loop.js';
@@ -8,7 +8,7 @@ import { advanceDay } from '../public/js/sim/loop.js';
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
 
 test('malcontento: cultura diversa, stabilità negativa, accentramento, colonia', () => {
-  const g = makeGame();
+  const g = senzaInfluenza(makeGame());
   assert.equal(malcontent(g, 'b'), 0);
   g.province.b.cultura = 'volsca';
   assert.equal(malcontent(g, 'b'), 3);
@@ -39,7 +39,7 @@ test('assimilazione: circa 15 anni, più veloce con accentramento, tratto e colo
 });
 
 test('ogni mese la provincia straniera si assimila; a 100 prende la cultura del padrone', () => {
-  const g = makeGame();
+  const g = senzaInfluenza(makeGame());
   g.province.b.cultura = 'volsca';
   for (let i = 0; i < 179; i++) monthlyCulture(g);
   assert.equal(g.province.b.cultura, 'volsca');

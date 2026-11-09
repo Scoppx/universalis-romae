@@ -29,7 +29,25 @@ export function atWar(game, a, b) {
 // Un'orda ha sempre un pretesto: non perde stabilità a dichiarare guerra.
 export function hasPretext(game, attacker, defender) {
   return isHorde(game, attacker) || game.nazioni[defender].infamia > game.balance.infamia.soglia ||
-    (game.nazioni[attacker].pretesti?.[defender] ?? -1) > game.day;
+    (game.nazioni[attacker].pretesti?.[defender] ?? -1) > game.day || claimsOn(game, attacker, defender).length > 0;
+}
+
+// Rivendicazioni: chi perde una provincia (pace, ultimatum) la rivendica per anni; il nuovo padrone non più.
+export function addClaims(game, perdente, provIds) {
+  const n = game.nazioni[perdente];
+  if (!n) return;
+  n.rivendicazioni ??= {};
+  for (const id of provIds) n.rivendicazioni[id] = game.day + game.balance.rivincita.anni * 365;
+}
+
+export function dropClaim(game, id, provId) {
+  if (game.nazioni[id]?.rivendicazioni) delete game.nazioni[id].rivendicazioni[provId];
+}
+
+// Province di `b` su cui `a` ha una rivendicazione ancora valida.
+export function claimsOn(game, a, b) {
+  const r = game.nazioni[a]?.rivendicazioni ?? {};
+  return Object.keys(r).filter(id => r[id] > game.day && game.province[id]?.owner === b).sort();
 }
 
 export function inTruce(game, a, b) {
@@ -47,13 +65,16 @@ export function checkWar(game, attacker, defender) {
   return null;
 }
 
-export function declareWar(game, attacker, defender) {
+export function declareWar(game, attacker, defender, obiettivo = null) {
   const err = checkWar(game, attacker, defender);
   if (err) return { ok: false, motivo: err };
   const A = game.nazioni[attacker];
   if (!hasPretext(game, attacker, defender)) A.stabilita = Math.max(-3, A.stabilita - game.balance.guerra.senzaPretesto);
   const id = newId(game, 'g');
   game.guerre[id] = { id, attaccanti: [attacker], difensori: [defender], inizio: game.day, battaglie: 0 };
+  // l'IA combatte per poche province: le sceglie dichiarando guerra
+  const ob = Array.isArray(obiettivo) ? obiettivo.filter(p => game.province[p]) : [];
+  if (ob.length) game.guerre[id].obiettivo = { nazione: attacker, province: ob };
   onWarDeclared(game, game.guerre[id]);
   log(game, { tipo: 'guerra', guerra: id, attaccante: attacker, difensore: defender });
   return { ok: true, guerra: id };
@@ -164,6 +185,8 @@ export function makePeace(game, warId, receiver, termini) {
     R.infamia += (inf.perProvincia + (p.cultura !== R.cultura ? inf.culturaDiversa : 0)) * molt;
     // prendere una provincia occupata da un alleato: l'alleato se lo ricorda
     if (nuovo !== p.controller) changeRelation(game, nuovo, p.controller, -game.balance.guerra.presaAlleato);
+    addClaims(game, p.owner, [id]);
+    dropClaim(game, nuovo, id);
     p.owner = nuovo;
     p.controller = nuovo;
     p.assedio = null;

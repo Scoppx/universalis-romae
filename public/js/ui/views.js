@@ -2,12 +2,14 @@
 import { formatDate, dateFromDay, MONTH_NAMES } from '../sim/calendar.js';
 import { maxManpower, armiesOf, bordersNation, governmentOf, sliderOf, power, provincesOf, isHorde } from '../sim/state.js';
 import { checkSlider } from '../sim/government.js';
-import { malcontent, hasColony, colonyCost, checkColony, fortCost, checkFortify, overextension } from '../sim/culture.js';
+import { malcontent, hasColony, colonyYears, garrisoned, inIntegration, colonyCost, checkColony, fortCost, checkFortify, overextension } from '../sim/culture.js';
 import { eventDef, describeEffects } from '../sim/events.js';
 import { nearestSafe, nearestSafeReachable, checkRetreat } from '../sim/combat.js';
 import { garrison, siegeInfo, assaultChance, checkAssault } from '../sim/siege.js';
 import { monthlyIncome, monthlyUpkeep, stabilityCost } from '../sim/economy.js';
-import { atWar, inTruce, hasPretext, sideOf, enemiesOf, scoreFor, peaceCost, checkWar, maxCedibili, validTerms, annexable } from '../sim/war.js';
+import { claimsOn, atWar, inTruce, hasPretext, sideOf, enemiesOf, scoreFor, peaceCost, checkWar, maxCedibili, validTerms, annexable } from '../sim/war.js';
+import { attritionRate } from '../sim/armies.js';
+import { influence } from '../sim/influence.js';
 import { relation, coalition, checkProposal, checkEmbassy, allied, checkLeaveFoedus, warPreview, sogliaCoalizione, checkIntegrate, checkRelease, integrationCost, controOrda } from '../sim/diplomacy.js';
 import { ranking } from '../sim/score.js';
 import { ambitionOf, ambitionStatus, ambitionBonus } from '../sim/ambitions.js';
@@ -120,6 +122,16 @@ export function pendingEvents(game, g) {
   }).filter(Boolean);
 }
 
+// La colonia del padrone: percentuale e anno (a.C.) in cui sarà pronta; null se non ce n'è.
+function colonyView(game, p) {
+  if (p.colonia === null || p.colonia !== p.owner) return null;
+  const progresso = Math.floor(p.coloniaProgresso ?? 100);
+  if (progresso >= 100) return { progresso: 100, pronta: null };
+  const rischio = !garrisoned(game, p.id) ? 'senza guarnigione' : game.nazioni[p.owner].stabilita < 0 ? 'stabilità negativa' : null;
+  const mesi = (100 - p.coloniaProgresso) / (100 / (colonyYears(game, p.id) * 12));
+  return { progresso, pronta: dateFromDay(game.day + Math.round(mesi * 365 / 12)).year, rischio };
+}
+
 export function provinceInfo(game, id, g) {
   const p = game.province[id];
   return {
@@ -140,8 +152,10 @@ export function provinceInfo(game, id, g) {
     popolo: g && p.owner !== g && game.ordine.includes(p.owner) && game.nazioni[p.owner].vivo && bordersNation(game, g, p.owner)
       ? { id: p.owner, nome: nome(game, p.owner), motivo: motivoGuerra(game, g, p.owner) } : null,
     malcontento: malcontent(game, id),
+    influenza: p.owner === g ? influence(game, id) : null, // le cause parlano al padrone ("il tuo territorio")
     assimilazione: p.cultura !== game.nazioni[p.owner].cultura ? Math.floor(p.assimilazione) : null,
-    colonia: hasColony(p),
+    colonia: colonyView(game, p),
+    integrazione: inIntegration(p) ? dateFromDay(p.integrazione.fine).year : null,
     azioni: g && p.owner === g ? {
       colonia: { costo: colonyCost(game, id), uomini: game.balance.cultura.coloniaUomini, motivo: checkColony(game, g, id) },
       fortifica: { costo: fortCost(game, id), motivo: checkFortify(game, g, id) }
@@ -192,6 +206,11 @@ function motivoUltimatum(game, g, id) {
   return p ? checkProposal(game, g, 'ultimatum', id, { provincia: p.id }) ?? 'nessuna provincia da chiedere' : 'nessuna provincia da chiedere';
 }
 
+// Rivendicazioni di `a` sulle province di `b`, con l'anno (a.C.) in cui scadono.
+function claimView(game, a, b) {
+  return claimsOn(game, a, b).map(id => ({ nome: game.province[id].nome, fino: dateFromDay(game.nazioni[a].rivendicazioni[id]).year }));
+}
+
 export function diplomacyView(game, g) {
   const me = game.nazioni[g];
   const ostili = coalition(game, g);
@@ -209,6 +228,7 @@ export function diplomacyView(game, g) {
         id, nome: nome(game, id), relazione: relation(game, g, id), confina: bordersNation(game, g, id), stato,
         tregua: fineTregua(game, g, id),
         coalizione: ostili.includes(id),
+        rivendicazioni: { loro: claimView(game, id, g), mie: claimView(game, g, id) },
         costoIntegrazione: integrationCost(game, id),
         costoGuerra: hasPretext(game, g, id) ? 0 : game.balance.guerra.senzaPretesto,
         azioni: {
@@ -282,7 +302,8 @@ export function warConfirmView(game, g, target) {
     bersaglio: { id: target, nome: nome(game, target) }, errore: v.errore, nemici, miei,
     forzaNemici: nemici.reduce((s, x) => s + x.forza, 0),
     forzaMiei: miei.filter(x => x.conta).reduce((s, x) => s + x.forza, 0),
-    costo: v.pretesto ? 'Hai un pretesto: nessun costo di stabilità.' : `Senza pretesto: la stabilità scende da ${segno(v.stabilita.prima)} a ${segno(v.stabilita.dopo)}.`
+    costo: claimsOn(game, g, target).length ? `Hai una rivendicazione su ${claimsOn(game, g, target).map(id => game.province[id].nome).join(', ')}: nessun costo di stabilità.`
+      : v.pretesto ? 'Hai un pretesto: nessun costo di stabilità.' : `Senza pretesto: la stabilità scende da ${segno(v.stabilita.prima)} a ${segno(v.stabilita.dopo)}.`
   };
 }
 
@@ -303,7 +324,8 @@ export function armiesView(game, g, scelti = []) {
     id: a.id, provincia: game.province[a.prov].nome, fanteria: a.fanteria, cavalleria: a.cavalleria,
     morale: a.morale.toFixed(1),
     destinazione: a.percorso.length ? game.province[a.percorso[a.percorso.length - 1]].nome : null,
-    inBattaglia: a.inBattaglia, scelto: scelti.includes(a.id)
+    inBattaglia: a.inBattaglia, scelto: scelti.includes(a.id),
+    logoramento: Math.round(attritionRate(game, a) * 100)
   }));
 }
 
@@ -374,7 +396,11 @@ export function formatLogEntry(e, game, g) {
     case 'coalizione_formata': return `Si forma una coalizione contro ${N(e.contro)}: ${e.membri.map(N).join(', ')}. Attaccherà entro un anno se la sua infamia resta alta.`;
     case 'coalizione_guerra': return `La coalizione (${e.membri.map(N).join(', ')}) dichiara guerra a ${N(e.contro)}.`;
     case 'coalizione_sciolta': return `La coalizione contro ${N(e.contro)} si scioglie.`;
-    case 'rivolta': return e.nazione === g ? `Rivolta a ${P(e.prov)} contro ${N(e.nazione)}!` : null;
+    case 'rivolta': return e.nazione !== g ? null : e.colonia ? `La colonia di ${P(e.prov)} si ribella!` : `Rivolta a ${P(e.prov)} contro ${N(e.nazione)}!`;
+    case 'colonia_pronta': return `La colonia di ${P(e.prov)} è pronta.`;
+    case 'logorato': return `L'esercito di ${N(e.nazione)} a ${P(e.prov)} si è sciolto per fame e malattie.`;
+    case 'integrata': return `${P(e.prov)} è ormai parte di ${N(e.nazione)}.`;
+    case 'rinascita': return `${N(e.nazione)} rinasce a ${P(e.prov)}.`;
     case 'indipendenza': return `${P(e.prov)} si stacca da ${N(e.da)} e passa a ${N(e.a)}.`;
     case 'assimilata': return e.nazione === g ? `${P(e.prov)} ha preso la tua cultura.` : null;
     case 'orda': return `Scende l'orda dei ${N(e.nazione)} da ${P(e.prov)}: punta ${su(game.ambizioni?.regioni?.[game.ambizioni?.orde?.[e.nazione]?.regione]?.nome ?? 'nuove terre')}.`;
@@ -406,7 +432,8 @@ export function importantNews(log, game, g) {
       case 'chiamata': return amici.has(e.nazione) || e.alleato === g;
       case 'pace': return e.parti.includes(g);
       case 'assedio': return e.nazione === g || game.province[e.prov]?.owner === g;
-      case 'rivolta': return e.nazione === g;
+      case 'rivolta': case 'colonia_pronta': case 'logorato': case 'integrata': return e.nazione === g;
+      case 'rinascita': return e.nazione === g || e.da === g;
       case 'indipendenza': return e.da === g || e.a === g;
       case 'coalizione_formata': case 'coalizione_guerra': case 'coalizione_sciolta': return e.contro === g || (e.membri ?? []).includes(g);
       case 'accordo': return e.da === g || e.a === g;
@@ -417,7 +444,7 @@ export function importantNews(log, game, g) {
       case 'ambizione': return e.nazione === g;
       case 'orda': {
         const r = game.ambizioni?.regioni?.[game.ambizioni?.orde?.[e.nazione]?.regione]?.province ?? [];
-        return [...r, e.prov].some(p => game.province[p]?.owner === g);
+        return game.nazioni[e.nazione]?.orda?.bersaglio === g || [...r, e.prov].some(p => game.province[p]?.owner === g);
       }
       case 'insediamento': return Object.values(game.guerre).some(w => sideOf(w, g) && sideOf(w, e.nazione) && sideOf(w, g) !== sideOf(w, e.nazione));
       default: return false;

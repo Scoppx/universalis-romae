@@ -632,3 +632,157 @@ validazione, come l'IA pesa l'ambizione nella scelta del bersaglio, il bonus esa
 
 ### Ordine di lavoro
 Due piani e due unioni a main: **8b** ambizioni + orde galliche; **8c** Cartagine, Pirro ed eventi.
+
+## 18. Tappa 8d: conquiste lente e storia dinamica (aggiunta del 2026-10-28)
+
+### Perché
+Giocando Roma l'utente ha conquistato tutta l'Italia in circa 200 anni: le guerre si vincono subito, i vinti non
+reagiscono, le terre conquistate e le colonie diventano tue in pochissimo tempo e non protestano, gli ultimatum
+e l'integrazione dei federati regalano popoli interi. Così la partita finisce prima delle orde galliche, di Pirro e
+di Cartagine. Nella storia a Roma servirono quasi 500 anni. La tappa 8d rallenta la conquista; nella stessa tappa
+le forze esterne e gli eventi storici smettono di aspettare una data fissa e arrivano quando la partita li chiama
+(questo sostituisce le date della sezione 17 per Galli, Cartagine, Pirro e gli otto eventi).
+
+### Obiettivi
+1. Una conquista lontana o circondata da un altro popolo si tiene a fatica: conta l'**influenza**.
+2. Le **colonie** richiedono anni per formarsi e, finché non sono pronte, possono ribellarsi.
+3. Le **battaglie** non si vincono solo con il numero; l'esercito in terra nemica si **logora**.
+4. I **vinti cercano la rivincita** con alleati; chi attacca ha un **obiettivo preciso**.
+5. **Ultimatum** e **integrazione** non regalano più terre senza rischio.
+6. **Storia dinamica**: Galli, condottieri di Taranto (Pirro), Cartagine e gli otto eventi storici arrivano per la
+   situazione della partita.
+
+### Non obiettivi
+- Conquistare l'Italia resta possibile; non si mettono limiti fissi al numero di province.
+- Niente nuovi tipi di truppa, niente marina, niente mappa più grande.
+
+### Da evitare
+- Una difficoltà frustrante: ogni ribellione o perdita deve avere una causa che si legge (influenza, stabilità,
+  guarnigione) e qualcosa da fare per evitarla.
+- L'IA che si ammazza da sola con le nuove regole (popoli spariti tutti nei primi 100 anni).
+- Il giocatore trascinato in guerra senza un suo clic (regola della tappa 8a).
+
+### Successo
+Un buon giocatore con Roma prende l'Italia verso la fine della partita, non a metà; la partita arriva davvero alle
+orde, ai condottieri e a Cartagine. Si misura con la partita dell'utente; il bench (bot conquistatore) deve
+metterci molto più di oggi (oggi 46–145 anni senza le leve della 8a), e la sezione 14 resta nella tolleranza.
+
+### Influenza (deciso con l'utente)
+- Una provincia di cultura diversa dalla tua (conquistata, ceduta per ultimatum, integrata) ha un'influenza tua e
+  un'influenza degli altri. La tua è alta se la provincia è vicina alle tue terre, unita al resto del tuo territorio
+  (raggiungibile da Roma passando per province tue) e vicina alla capitale; bassa se è lontana o staccata. Quella
+  degli altri è alta se tutto intorno ci sono popoli della sua cultura (es. una città presa ai Galli in mezzo ai
+  Galli).
+- L'influenza a sfavore alza il malcontento e quindi le rivolte. Una rivolta che vince fa passare la provincia al
+  popolo della sua cultura che la circonda (la regola delle indipendenze che esiste già).
+- Si vede nella scheda della provincia, con le cause ("lontana da Roma", "circondata dai Galli").
+- L'influenza a sfavore rallenta anche l'**assimilazione** (deciso con l'utente il 2026-10-28): unita al tuo territorio
+  la provincia prende la tua cultura nei 15 anni di oggi; più è circondata o staccata, più ci mette; con l'influenza
+  al massimo a sfavore non la prende mai, finché non cambi la situazione (conquisti i vicini, la colleghi al
+  territorio, fondi una colonia).
+
+**Scelte mie:** la formula esatta è di chi costruisce; vincolo: una provincia di cultura diversa ma unita al tuo
+territorio e con pochi vicini stranieri non si ribella quasi mai con stabilità ≥ 0, una staccata in mezzo ai suoi
+si ribella spesso. Oggi una provincia straniera ha malcontento 3 e la rivolta parte solo sopra 3: va cambiato.
+
+### Colonie (deciso con l'utente)
+- Una colonia fondata cresce da 0 a 100% in **10–20 anni** (10 dove l'influenza è tua, 20 dove è degli altri). La
+  scheda mostra la percentuale e l'anno in cui sarà pronta ("fondata nel 580, pronta nel 560").
+- Finché non è pronta, se non c'è un tuo esercito nella provincia (guarnigione) o se la tua stabilità è bassa, si
+  può ribellare.
+- Rivolta soffocata dal tuo esercito: la colonia perde un quarto del cammino. Rivolta che vince e ti toglie la
+  città: la colonia è persa; riconquistata, si ricomincia da zero.
+- Pronta, dà gli effetti di oggi (meno malcontento, assimilazione più rapida).
+
+**Scelte mie:** "stabilità bassa" = stabilità negativa; il costo di fondazione resta quello di oggi.
+
+### Battaglie e logoramento (deciso con l'utente)
+- Il numero conta meno: il vantaggio per avere più uomini cresce piano e smette di crescere al doppio; chi
+  difende nelle proprie terre ha un bonus fisso al dado. Un 30% di uomini in più in terra nemica è una battaglia
+  aperta, non una vittoria scritta.
+- **Logoramento**: un esercito in una provincia che non è sua né di un alleato (né controllata da loro) perde
+  uomini ogni mese; più l'esercito è grande, più perde. Chi è in casa propria o di un alleato non perde nulla.
+
+**Scelte mie:** logoramento di base 3% al mese, di più oltre il numero di uomini che la provincia può sfamare
+(legato ai suoi abitanti); le orde non si logorano (vivono di saccheggio); valori in `balance.json` da tarare.
+
+### Rivincita e obiettivi di guerra (deciso con l'utente)
+- Chi perde province (in pace, per ultimatum o perché un federato integrato si ribella) ottiene una
+  **rivendicazione** su ciascuna per 50 anni: un pretesto di guerra contro chi la tiene, senza costo di stabilità.
+- Durante la tregua cerca alleanze con i popoli che temono o odiano il vincitore (soprattutto quelli che hanno perso
+  anche loro); finita la tregua, se con gli alleati è abbastanza forte, attacca per riprendersele.
+- **Obiettivo di guerra dell'IA**: dichiarando guerra sceglie uno o due province (prima quelle rivendicate, poi di
+  confine); i suoi eserciti le assediano; quando le tiene chiede la pace solo per quelle; se rifiuti continua a
+  tenerle e difenderle, e dopo qualche anno senza risultato accetta la pace bianca. Vale anche tra popoli dell'IA.
+- Il giocatore che attacca non ha limiti di obiettivo.
+
+### Ultimatum e integrazione (deciso con l'utente)
+- Una provincia ceduta per ultimatum segue le regole dell'influenza come una conquista, e chi la cede ottiene la
+  rivendicazione.
+- Integrare un federato richiede 20 anni di foedus (oggi 10); le sue province passano al protettore ma restano "in
+  integrazione" per 20 anni, con l'influenza e il rischio di rivolta; se se ne ribella la maggior parte, il popolo
+  rinasce e se ne va.
+
+**Scelte mie:** "la maggior parte" = più della metà delle sue province perse per rivolta durante l'integrazione.
+
+### Storia dinamica (deciso con l'utente)
+Le forze esterne e gli eventi storici arrivano quando la situazione lo chiede, non a un anno fisso; i nomi e lo
+spirito vengono dalla storia. Le regole della sezione 17 (scelte del giocatore, risposte negli eventi a due, Pirro
+che riparte, Cartagine che non prende l'isola, orde che si stabiliscono) restano.
+- **Galli**: un'orda scende quando qualcuno diventa troppo forte al nord.
+- **Condottieri di Taranto**: quando chi possiede Taranto è in difficoltà arriva un condottiero greco con un esercito
+  forte, che combatte qualche anno e riparte. Il nome dipende dal periodo: Archidamo di Sparta (fino al 338),
+  Alessandro il Molosso (fino al 330), Cleonimo (fino al 300), poi Pirro con gli elefanti.
+- **Cartagine**: interviene quando la Sicilia occidentale è in pericolo: i Fenici in guerra con un nemico più forte o
+  che perdono province, o qualcuno che prende troppa Sicilia. Se i Fenici non ci sono più li fa rinascere.
+- **Otto eventi storici**, per situazione: Porsenna quando Roma caccia i suoi re (un popolo etrusco confinante);
+  Coriolano quando Roma ha stabilità negativa e confina con i Volsci; Cuma quando è in guerra con un popolo etrusco
+  più forte e Siracusa esiste; Camillo quando Roma assedia Veio da più di un anno; guerra latina quando Roma è
+  molto più forte della Lega latina confinante; Forche Caudine quando i Sanniti in guerra con Roma vincono una
+  battaglia; Sentino quando i Sanniti stanno perdendo una guerra con Roma; Dionisio quando Siracusa è in guerra con i
+  Fenici o Cartagine sbarca in Sicilia.
+
+**Scelte mie:**
+- "In difficoltà" (Taranto, Fenici) = in guerra con un nemico di potenza almeno doppia, o con una provincia persa
+  negli ultimi 5 anni; "troppa Sicilia" = un popolo che non sia i Fenici con almeno metà delle tasse dell'isola.
+- "Troppo forte al nord" = un popolo con almeno il 40% delle tasse della regione dell'orda o delle regioni confinanti
+  della pianura padana, oppure con più di 25 province; un'orda per volta, almeno 30 anni tra un'orda e la
+  successiva. Se nessuno diventa troppo forte, ogni orda arriva comunque entro la sua data storica (403–375 a.C.),
+  perché i Galli scesero anche nella storia vera.
+- Condottieri e Cartagine possono tornare, con almeno 20 anni (condottieri) e 15 (Cartagine) tra un intervento e il
+  successivo; gli otto eventi storici una volta per partita.
+- "Stanno perdendo" (Sentino) = punteggio di guerra dei Sanniti ≤ −25.
+
+### Precisazioni dopo la lettura del costruttore (scelte mie)
+- **Misura del successo**: il bot conquistatore resta ingenuo come oggi (niente guarnigioni né colonie); obiettivo del
+  bench `node bench.js 489 10 conquistatore`: nessun seme arriva al 75% d'Italia prima di 350 anni (prima del
+  403 a.C.), cioè dopo l'arrivo dei Galli. Un giocatore bravo deve arrivarci verso il 300 a.C.; lo conferma la
+  partita dell'utente.
+- **Galli**: ogni orda ha il suo innesco, senza intervallo comune: scende quando un popolo ha almeno il 40% delle
+  tasse della sua regione o delle regioni padane confinanti, oppure almeno il 30% delle tasse d'Italia (in quel caso
+  arriva la prossima orda non ancora scesa, nell'ordine Insubri, Boi, Senoni); può scendere in qualunque anno; ogni
+  orda scesa per un popolo troppo forte punta prima sulle sue terre, ne assedia e saccheggia una provincia (come Brenno
+  a Roma nel 390), poi marcia verso la sua regione per stabilirsi (deciso con l'utente il 2026-10-28). Se nessun innesco scatta, arriva entro la sua data storica (finestre di
+  oggi in `dormienti.json`). Dopo le tre orde non ne arrivano altre.
+- **Integrazione**: il rischio vale qualunque sia la cultura (anche la Lega latina integrata da Roma): le province
+  "in integrazione" hanno un malcontento in più per 20 anni. Una provincia in integrazione che si ribella e vince
+  torna al federato (che rinasce lì se era sparito); se il federato rinato riprende più della metà delle sue province,
+  l'integrazione è fallita e le restanti province in integrazione restano al protettore ma continuano il loro tempo.
+- **Rivendicazioni**: le ottiene solo chi perde province per pace o ultimatum, e il federato rinato su quelle sue
+  che il protettore tiene ancora; chi perde province per una rivolta non ne ottiene.
+- **Guarnigione**: conta solo per le colonie in formazione; serve un tuo esercito di almeno 1000 uomini fermo nella
+  provincia. La colonia in formazione ha una probabilità di rivolta in più, sommata a quella del malcontento.
+- **Obiettivo di guerra**: vale per le guerre dichiarate dall'IA per conquista; le guerre di rivincita puntano a tutte
+  le province rivendicate; le coalizioni della tappa 8a restano come sono; un difensore dell'IA che vince può chiedere
+  ciò che occupa, come oggi.
+- **Salvataggi vecchi**: si caricano; le colonie esistenti contano come pronte, le province valgono con le nuove
+  regole (un salvataggio con mezza Italia conquistata avrà rivolte). Per provare la tappa conviene una partita nuova.
+
+### Lasciato a chi costruisce
+Le formule di influenza, logoramento e vantaggio numerico; come l'IA sceglie gli alleati della rivincita; i numeri
+in `balance.json` da tarare col bench; come mostrare l'influenza sulla mappa (se serve).
+
+### Ordine di lavoro
+Prima la **8d** (influenza, colonie, battaglie, logoramento, rivincita, obiettivi, ultimatum, integrazione,
+storia dinamica dei Galli), poi la **8c** (Cartagine, condottieri, eventi, popoli piccoli che cercano alleati) con
+gli inneschi di questa sezione al posto delle date. Il piano della 8c già scritto va rifatto su questi inneschi.
