@@ -5,6 +5,7 @@ import { isNewYear } from '../sim/calendar.js';
 import { buildControllers, syncControllers } from '../ai/modes.js';
 import { formatLogEntry, importantNews } from './views.js';
 import { eventDef } from '../sim/events.js';
+import { initDiscovery, updateDiscovery, entryVisible } from '../sim/discovery.js';
 
 export function createSessionFrom(game, giocatore, seme, ia = 'regole', ai = null) {
   return { game, giocatore, seme, ia, ai, controllers: buildControllers(game, ia, ai, giocatore) };
@@ -14,6 +15,7 @@ export function createSession(data, giocatore, seme, ia = 'regole', ai = null, s
   const game = createGame({ ...data, seed: seme });
   game.giocatore = giocatore; // chi gioca, per il livello di sfida
   game.sfida = sfida;
+  initDiscovery(game, giocatore); // nebbia: all'inizio conosci solo i dintorni
   return createSessionFrom(game, giocatore, seme, ia, ai);
 }
 
@@ -35,7 +37,11 @@ export function runDays(session, days, { onYear, onLog } = {}) {
   let giorni = 0;
   let motivo = pausaNecessaria(session);
   while (!motivo && giorni < days) {
-    const log = advanceDay(session.game, session.controllers);
+    const tutto = advanceDay(session.game, session.controllers);
+    // nebbia: prima si scopre chi si è incontrato oggi, poi restano solo le voci che non nominano popoli ignoti
+    const nuovi = updateDiscovery(session.game, session.giocatore);
+    const log = [...tutto, ...nuovi.map(nazione => ({ day: session.game.day, tipo: 'scoperta', nazione }))]
+      .filter(e => entryVisible(session.game, e));
     if (onLog) onLog(log);
     syncControllers(session.controllers, session.game, session.ia, session.ai, session.giocatore);
     giorni++;

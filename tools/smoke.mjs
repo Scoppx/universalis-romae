@@ -85,8 +85,19 @@ try {
   check((await page.locator('[data-modo="terreno"]').count()) === 0, 'la modalità terreno non c\'è più');
   await page.waitForFunction(() => window.universalis.rilievoPronto(), null, { timeout: 10000 }).catch(() => {});
   check(await page.evaluate(() => window.universalis.rilievoPronto()), 'rilievo caricato e disegnato');
-  check(await page.evaluate(() => window.universalis.markers().length > 30), 'un soldatino per ogni esercito');
+  // con la nebbia si vedono solo gli eserciti dei popoli scoperti, fuori dalle terre ignote
+  check(await page.evaluate(() => {
+    const g = window.universalis.ui.session.game, noti = g.scoperti;
+    const attesi = Object.values(g.eserciti).filter(a => noti.includes(a.owner) && noti.includes(g.province[a.prov].owner)).length;
+    const m = window.universalis.markers();
+    return m.length === attesi && attesi > 3 && attesi < Object.keys(g.eserciti).length && m.every(x => noti.includes(x.owner));
+  }), 'un soldatino per ogni esercito visibile, nessuno nella nebbia');
   await page.click('[data-modo="politica"]');
+
+  // --- nebbia (tappa 8e): le terre dei popoli non scoperti non dicono nulla
+  await clickProvince('bovianum');
+  check((await page.textContent('#provincia h2')) === 'Terre sconosciute', 'clic nella nebbia: terre sconosciute');
+  check(!(await page.textContent('#provincia')).includes('Sanniti'), 'la nebbia non nomina il popolo');
 
   // --- pannelli, eserciti e comandi (task 7)
   await clickProvince('roma');
@@ -261,19 +272,23 @@ try {
   const opzione = (pg, v) => pg.evaluate(val => document.querySelector(`#inizio-ia option[value="${val}"]`).disabled, v);
   await page.waitForFunction(() => document.getElementById('inizio-ia-nota').textContent.length > 0);
   check(!(await opzione(page, 'misto')), 'Jev disponibile: modalità misto selezionabile');
-  await page.click('[data-popolo="volsci"]');
+  await page.click('[data-popolo="lega_latina"]'); // i Latini conoscono Roma: nella nebbia il Consiglio tace gli ignoti
   await page.selectOption('#inizio-ia', 'misto');
   await page.click('#inizio-via');
   await page.waitForSelector('#barra:not([hidden])');
   check(await page.isVisible('[data-scheda="consiglio"]'), 'scheda Consiglio presente');
   await page.keyboard.press('5');
   await page.click('#b-pausa');
-  await page.waitForFunction(() => window.universalis.ui.consiglio.length > 0, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction(() => window.universalis.ui.consiglio.some(r => window.universalis.ui.session.game.scoperti.includes(r.nazione)), null, { timeout: 15000 }).catch(() => {});
   await page.click('#b-pausa').catch(() => {});
   await page.evaluate(() => { document.getElementById('finestra').hidden = true; });
   await page.click('[data-scheda="consiglio"]');
   check((await page.locator('#scheda .voto').count()) > 0, 'il Consiglio mostra le decisioni di Jev');
   check((await page.textContent('#scheda')).includes('%'), 'con le probabilità');
+  check(await page.evaluate(() => {
+    const noti = window.universalis.ui.session.game.scoperti;
+    return [...document.querySelectorAll('#consiglio-filtro option')].every(o => !o.value || noti.includes(o.value));
+  }), 'il filtro del Consiglio non nomina popoli ignoti');
   await page.selectOption('#consiglio-filtro', 'roma');
   check(await page.evaluate(() => window.universalis.ui.filtroConsiglio === 'roma'), 'filtro per popolo');
 

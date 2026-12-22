@@ -6,8 +6,10 @@ import { atWar } from '../sim/war.js';
 import { toScreen } from './camera.js';
 import { drawSoldier, drawLabel, drawArrow, drawMore, drawFortress } from './soldier.js';
 import { daysLeft } from '../sim/siege.js';
+import { known, fogged, armyVisible } from '../sim/discovery.js';
 import { visibleStack, armyWorldPos, pathSteps, stackOffset, soldierScale } from './armies-view.js';
 
+const NEBBIA = 'rgba(222, 208, 176, 0.6)';
 const MARE = '#cddcd8', TERRA = '#efe3c8', INCHIOSTRO = '#3b2a1a', ACQUA = '#3d6e9e';
 
 function toPath(multi) {
@@ -78,24 +80,41 @@ export function createRenderer(canvas, map, { onReady } = {}) {
     g.fill(terra);
     if (pronto) { g.save(); g.clip(terra); g.drawImage(rilievo, 0, 0, map.width, map.height); g.restore(); }
     for (const d of decor) if (d.tipo === 'incognita') { g.fillStyle = 'rgba(120, 110, 95, 0.45)'; g.fill(d.path); }
-    const provs = Object.values(game.province);
+    const tutte = Object.values(game.province);
+    // nebbia: le terre dei popoli non scoperti restano senza colori, confini interni e nomi
+    const nebbia = new Set(giocatore ? tutte.filter(p => fogged(game, p.id)).map(p => p.id) : []);
+    const provs = tutte.filter(p => !nebbia.has(p.id));
     g.globalAlpha = 0.42;
     const coal = modo === 'relazioni' && giocatore ? coalition(game, giocatore) : [];
     for (const p of provs) { g.fillStyle = provinceFill(game, p, modo, giocatore, coal); g.fill(paths[p.id]); }
     g.globalAlpha = 0.8;
-    for (const p of provs) if (p.controller !== p.owner) { g.fillStyle = stripe(game.nazioni[p.controller].colore); g.fill(paths[p.id]); }
+    for (const p of provs) if (p.controller !== p.owner) { g.fillStyle = stripe(!giocatore || known(game, p.controller) ? game.nazioni[p.controller].colore : INCHIOSTRO); g.fill(paths[p.id]); } // occupante ignoto: strisce neutre
     g.globalAlpha = 1;
+    // la costa (che ripassa anche i contorni di ogni provincia) va prima della nebbia, che dentro di sé li cancella
+    g.strokeStyle = INCHIOSTRO; g.lineWidth = 0.9 * lw;
+    g.stroke(terra);
+    if (nebbia.size) {
+      const velo = new Path2D();
+      for (const id of nebbia) velo.addPath(paths[id]);
+      g.save();
+      g.clip(velo);
+      g.fillStyle = TERRA;
+      g.fill(velo);
+      if (pronto) g.drawImage(rilievo, 0, 0, map.width, map.height);
+      g.fillStyle = NEBBIA;
+      g.fill(velo);
+      g.restore();
+    }
+    const velato = c => nebbia.has(c.a) && nebbia.has(c.b); // un confine tutto dentro la nebbia non si vede
     g.strokeStyle = 'rgba(59, 42, 26, 0.45)'; g.lineWidth = 0.6 * lw; g.setLineDash([3 * lw, 2 * lw]);
-    for (const c of confini) if (game.province[c.a].owner === game.province[c.b].owner) g.stroke(c.path);
+    for (const c of confini) if (!velato(c) && game.province[c.a].owner === game.province[c.b].owner) g.stroke(c.path);
     g.setLineDash([]);
     g.strokeStyle = 'rgba(43, 28, 15, 0.85)'; g.lineWidth = 1.8 * lw; g.lineJoin = 'round';
-    for (const c of confini) if (game.province[c.a].owner !== game.province[c.b].owner) g.stroke(c.path);
+    for (const c of confini) if (!velato(c) && game.province[c.a].owner !== game.province[c.b].owner) g.stroke(c.path);
     g.fillStyle = '#b9d0d6'; g.strokeStyle = ACQUA; g.lineWidth = 0.7 * lw;
     for (const l of laghi) { g.fill(l); g.stroke(l); }
     g.lineCap = 'round';
     for (const f of fiumi) { g.lineWidth = (f.rank <= 4 ? 1.6 : f.rank <= 7 ? 1.1 : 0.7) * lw; g.stroke(f.path); }
-    g.strokeStyle = INCHIOSTRO; g.lineWidth = 0.9 * lw;
-    g.stroke(terra);
     if (evidenzia) {
       g.strokeStyle = '#1b120a'; g.lineWidth = 2.4 * lw;
       for (const p of provs) if (p.owner === evidenzia) g.stroke(paths[p.id]);
@@ -127,7 +146,7 @@ export function createRenderer(canvas, map, { onReady } = {}) {
     markers = [];
     const scala = soldierScale(camera);
     const perProv = {};
-    for (const a of Object.values(game.eserciti)) (perProv[a.prov] ??= []).push(a);
+    for (const a of Object.values(game.eserciti)) if (!giocatore || armyVisible(game, giocatore, a)) (perProv[a.prov] ??= []).push(a);
     for (const tutti of Object.values(perProv)) {
       const { visibili: list, altri } = visibleStack(tutti, selezione.eserciti);
       const pos = list.map((a, i) => {

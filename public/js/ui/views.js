@@ -10,6 +10,7 @@ import { monthlyIncome, monthlyUpkeep, stabilityCost } from '../sim/economy.js';
 import { claimsOn, atWar, inTruce, hasPretext, sideOf, enemiesOf, scoreFor, peaceCost, checkWar, maxCedibili, validTerms, annexable } from '../sim/war.js';
 import { attritionRate } from '../sim/armies.js';
 import { influence } from '../sim/influence.js';
+import { known, fogged, armyVisible } from '../sim/discovery.js';
 import { relation, coalition, checkProposal, checkEmbassy, allied, checkLeaveFoedus, warPreview, sogliaCoalizione, checkIntegrate, checkRelease, integrationCost, controOrda } from '../sim/diplomacy.js';
 import { ranking } from '../sim/score.js';
 import { ambitionOf, ambitionStatus, ambitionBonus } from '../sim/ambitions.js';
@@ -46,6 +47,7 @@ const GOVERNO = {
 };
 const byNome = (a, b) => (a.nome < b.nome ? -1 : a.nome > b.nome ? 1 : 0);
 const nome = (game, id) => game.nazioni[id]?.nome ?? id;
+const IGNOTO = 'un popolo sconosciuto'; // nebbia: come si chiama chi non hai ancora scoperto
 
 // "fino al 26 maggio 752 a.C." se g e id sono in tregua, altrimenti null.
 function fineTregua(game, g, id) {
@@ -134,12 +136,13 @@ function colonyView(game, p) {
 
 export function provinceInfo(game, id, g) {
   const p = game.province[id];
+  if (g && fogged(game, id)) return { id, nome: 'Terre sconosciute', sconosciuta: true }; // nebbia
   return {
     id, nome: p.nome,
     proprietario: { id: p.owner, nome: nome(game, p.owner) },
-    occupante: p.controller !== p.owner ? { id: p.controller, nome: nome(game, p.controller) } : null,
+    occupante: p.controller !== p.owner ? (!g || known(game, p.controller) ? { id: p.controller, nome: nome(game, p.controller) } : { id: null, nome: IGNOTO }) : null,
     cultura: p.cultura, terreno: p.terreno, tasse: p.tasse, uomini: p.uomini, fort: p.fort,
-    eserciti: Object.values(game.eserciti).filter(a => a.prov === id).map(a => ({
+    eserciti: Object.values(game.eserciti).filter(a => a.prov === id && (!g || armyVisible(game, g, a))).map(a => ({
       id: a.id, nazione: nome(game, a.owner), mio: a.owner === g,
       uomini: a.fanteria + a.cavalleria, morale: a.morale.toFixed(1)
     })),
@@ -215,7 +218,7 @@ export function diplomacyView(game, g) {
   const me = game.nazioni[g];
   const ostili = coalition(game, g);
   return game.ordine
-    .filter(id => id !== g && game.nazioni[id].vivo)
+    .filter(id => id !== g && game.nazioni[id].vivo && known(game, id))
     .map(id => {
       const altro = game.nazioni[id];
       // la tregua per ultima: un alleato o un protettore in tregua resta tale (si può rompere o uscirne)
@@ -293,7 +296,7 @@ const RUOLI = { bersaglio: 'il popolo che attacchi', alleato: 'suo alleato', fed
 export function warConfirmView(game, g, target) {
   const v = warPreview(game, g, target);
   const forza = id => Math.round(power(game, id));
-  const nemici = v.nemici.map(x => ({ id: x.id, nome: nome(game, x.id), ruolo: RUOLI[x.ruolo], forza: forza(x.id) }));
+  const nemici = v.nemici.map(x => ({ id: x.id, nome: known(game, x.id) ? nome(game, x.id) : IGNOTO, ruolo: RUOLI[x.ruolo], forza: forza(x.id) }));
   const miei = [{ id: g, nome: nome(game, g), stato: 'tu', forza: forza(g), conta: true },
     ...v.federati.map(id => ({ id, nome: nome(game, id), stato: 'tuo federato: entra con te', forza: forza(id), conta: true })),
     ...v.chiamati.map(c => ({ id: c.id, nome: nome(game, c.id), stato: `alleato chiamato alle armi: ${c.probabile ? 'probabilmente accetta' : 'probabilmente rifiuta'}`, forza: forza(c.id), conta: c.probabile })),
@@ -397,6 +400,7 @@ export function formatLogEntry(e, game, g) {
     case 'coalizione_guerra': return `La coalizione (${e.membri.map(N).join(', ')}) dichiara guerra a ${N(e.contro)}.`;
     case 'coalizione_sciolta': return `La coalizione contro ${N(e.contro)} si scioglie.`;
     case 'rivolta': return e.nazione !== g ? null : e.colonia ? `La colonia di ${P(e.prov)} si ribella!` : `Rivolta a ${P(e.prov)} contro ${N(e.nazione)}!`;
+    case 'scoperta': return `Hai scoperto ${N(e.nazione)}.`;
     case 'colonia_pronta': return `La colonia di ${P(e.prov)} è pronta.`;
     case 'logorato': return `L'esercito di ${N(e.nazione)} a ${P(e.prov)} si è sciolto per fame e malattie.`;
     case 'integrata': return `${P(e.prov)} è ormai parte di ${N(e.nazione)}.`;
@@ -453,8 +457,9 @@ export function importantNews(log, game, g) {
   return log.filter(tocca).map(e => formatLogEntry(e, game, g)).filter(Boolean);
 }
 
-export function rankingView(game, g) {
-  return ranking(game).map((r, i) => ({ pos: i + 1, nome: nome(game, r.id), punteggio: r.punteggio, vivo: r.vivo, tu: r.id === g }));
+// In partita solo i popoli scoperti; a partita finita (`tutti`) la classifica vera.
+export function rankingView(game, g, { tutti = false } = {}) {
+  return ranking(game).filter(r => tutti || r.id === g || known(game, r.id)).map((r, i) => ({ pos: i + 1, nome: nome(game, r.id), punteggio: r.punteggio, vivo: r.vivo, tu: r.id === g }));
 }
 
 const DOMANDE = {
@@ -463,16 +468,23 @@ const DOMANDE = {
   ultimatum: 'Cedere la provincia?', chiamata: 'Rispondere alla chiamata?', riforma: 'Quale riforma?', evento: 'Evento'
 };
 
+// I popoli tra cui filtrare il Consiglio: solo quelli scoperti.
+export function councilNations(game, g) {
+  return game.ordine.filter(id => id !== g && known(game, id)).map(id => ({ id, nome: nome(game, id) }));
+}
+
 export function councilView(records, game, filtro) {
-  return records.filter(r => !filtro || r.nazione === filtro).slice(-50).reverse().flatMap(r => r.domande.map(d => ({
+  // nebbia: un'opzione può essere un popolo o una provincia che il giocatore non conosce
+  const voce = k => !known(game, k) ? IGNOTO : !game.ordine.includes(k) && game.province[k] && fogged(game, k) ? 'terre sconosciute' : k;
+  return records.filter(r => known(game, r.nazione) && (!filtro || r.nazione === filtro)).slice(-50).reverse().flatMap(r => r.domande.map(d => ({
     nazione: nome(game, r.nazione),
     data: formatDate(r.applicato),
     domanda: DOMANDE[d.domanda] ?? d.domanda,
-    scelta: d.scelta, fonte: d.fonte,
+    scelta: voce(d.scelta), fonte: d.fonte,
     opzioni: d.probabilita === null ? []
       : typeof d.probabilita === 'number'
         ? [{ nome: 'sì', p: Math.round(d.probabilita * 100) }, { nome: 'no', p: Math.round((1 - d.probabilita) * 100) }]
-        : Object.entries(d.probabilita).sort((a, b) => b[1] - a[1]).map(([k, p]) => ({ nome: k, p: Math.round(p * 100) }))
+        : Object.entries(d.probabilita).sort((a, b) => b[1] - a[1]).map(([k, p]) => ({ nome: voce(k), p: Math.round(p * 100) }))
   })));
 }
 

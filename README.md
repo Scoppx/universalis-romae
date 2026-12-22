@@ -73,6 +73,10 @@ Conquistare l'Italia resta possibile, ma costa tempo (tutti i numeri in `balance
 - **Integrazione** (`foedus`): dopo 20 anni di foedus; le province integrate restano "in integrazione" per altri 20 anni, con più malcontento, e se si ribellano tornano al federato, che rinasce.
 - **Galli** (`orde.quotaZona`, `orde.quotaItalia`): un'orda scende quando un popolo ha il 40% delle tasse della sua zona padana o il 30% di quelle d'Italia, punta prima sulle terre di quel popolo e poi va a stabilirsi nella sua regione; altrimenti arriva alla sua data storica.
 
+## Nebbia
+
+Il giocatore vede solo i popoli che ha scoperto (`game.scoperti`): le terre degli altri sono velate, senza colori, nomi, confini interni né eserciti; la scheda dice "Terre sconosciute", e Diplomazia, classifica e notizie non li nominano. All'inizio si conoscono i confinanti e i loro confinanti. Un popolo si scopre quando confina con te o con un tuo alleato, federato o protettore, quando c'è una proposta tra voi, una guerra in comune o una coalizione contro di te, quando un'orda scende su di te, o quando un tuo esercito arriva accanto alle sue terre (o il suo accanto alle tue). Scoperto, resta scoperto. L'IA gioca senza nebbia; la simulazione è identica con e senza (`public/js/sim/discovery.js`).
+
 ## Difficoltà e taratura
 
 Ogni popolo ha un'etichetta di difficoltà con un bonus in `balance.json` (`difficolta`): moltiplicatori dell'esercito, del tesoro e della riserva iniziali (`esercito`, `tesoro`, `uomini`), un modificatore al dado (`dado`), bonus di reclute e tasse per tutta la partita (`reclute`, `tasse`) e, per i facili, la capitale che non si cede né in pace né con un ultimatum (`capitaleSalva`). "Molto difficile" resta senza aiuti: Volsci ed Equi sono duri anche da giocare.

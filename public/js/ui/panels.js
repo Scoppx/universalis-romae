@@ -17,6 +17,7 @@ export function cardDetailHtml(c) {
 }
 
 export function provinceHtml(v) {
+  if (v.sconosciuta) return `<h2>${esc(v.nome)}</h2><p class="muto">Non conosci ancora chi abita queste terre.</p>`;
   const righe = [['Proprietario', v.proprietario.nome], ...(v.occupante ? [['Occupata da', v.occupante.nome]] : []),
     ['Cultura', v.cultura], ['Terreno', v.terreno], ['Tasse', v.tasse], ['Uomini', v.uomini], ['Fortificazione', v.fort],
     ['Malcontento', `${v.malcontento}/10`],

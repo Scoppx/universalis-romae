@@ -39,7 +39,7 @@ export function provinceFill(game, prov, modo, giocatore, coal = null) {
 
 // Tutto ciò da cui dipendono i colori della mappa: se non cambia, la base disegnata resta valida.
 export function fillSignature(game, modo, giocatore) {
-  let s = '';
+  let s = game.scoperti ? `${game.scoperti.join(',')}|` : ''; // nebbia: scoprire un popolo cambia la mappa
   for (const p of Object.values(game.province)) {
     s += `${p.owner},${p.controller},${p.cultura};`;
     if (modo === 'malcontento') s += `${malcontent(game, p.id)};`;

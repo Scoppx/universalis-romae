@@ -6,6 +6,7 @@ import { initGovernment, SLIDER } from '../sim/government.js';
 import { initCulture, ensureRebels } from '../sim/culture.js';
 import { RIBELLI } from '../sim/state.js';
 import { initAmbitions } from '../sim/ambitions.js';
+import { initDiscovery } from '../sim/discovery.js';
 
 export const SAVE_VERSION = 1;
 export const AUTOSAVE_KEY = 'universalis-romae:autosave';
@@ -35,6 +36,7 @@ export function deserialize(text, data, { creaAi } = {}) {
   for (const id of g.ordine) g.nazioni[id].difficolta ??= info[id]?.difficolta ?? 'normale';
   g.giocatore ??= s.giocatore;
   g.sfida ??= 'normale';
+  if (!g.scoperti && g.nazioni[s.giocatore]) initDiscovery(g, s.giocatore); // salvataggi precedenti alla nebbia
   g.eventi ??= {};
   // eventi tolti dal catalogo o di popoli scomparsi: si scartano subito, prima che possano fermare il gioco
   for (const e of Object.values(g.eventi)) {
@@ -112,6 +114,7 @@ function validateGame(s, data) {
     if (p.ribelliDal !== undefined && p.ribelliDal !== null && !(isInt(p.ribelliDal) && p.ribelliDal >= 0)) return `provincia ${k}`;
     if (p.assedio !== undefined && p.assedio !== null && !(isObj(p.assedio) && nazione(p.assedio.nazione) && isNum(p.assedio.punti) && p.assedio.punti >= 0 && p.assedio.punti <= 100)) return `provincia ${k}`;
   }
+  if (g.scoperti !== undefined && !(Array.isArray(g.scoperti) && g.scoperti.every(attiva))) return 'popoli scoperti';
   if (!isObj(g.eserciti) || !isObj(g.guerre) || !isObj(g.proposte)) return 'dati mancanti';
   for (const [k, a] of Object.entries(g.eserciti)) {
     if (!ID.test(k) || !isObj(a) || a.id !== k || !nazione(a.owner) || !provincia(a.prov)) return `esercito ${k}`;
