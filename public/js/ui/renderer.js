@@ -6,7 +6,7 @@ import { atWar } from '../sim/war.js';
 import { toScreen } from './camera.js';
 import { drawSoldier, drawLabel, drawArrow, drawMore, drawFortress } from './soldier.js';
 import { daysLeft } from '../sim/siege.js';
-import { fogged, armyVisible } from '../sim/discovery.js';
+import { known, fogged, armyVisible } from '../sim/discovery.js';
 import { visibleStack, armyWorldPos, pathSteps, stackOffset, soldierScale } from './armies-view.js';
 
 const NEBBIA = 'rgba(222, 208, 176, 0.6)';
@@ -88,7 +88,7 @@ export function createRenderer(canvas, map, { onReady } = {}) {
     const coal = modo === 'relazioni' && giocatore ? coalition(game, giocatore) : [];
     for (const p of provs) { g.fillStyle = provinceFill(game, p, modo, giocatore, coal); g.fill(paths[p.id]); }
     g.globalAlpha = 0.8;
-    for (const p of provs) if (p.controller !== p.owner) { g.fillStyle = stripe(game.nazioni[p.controller].colore); g.fill(paths[p.id]); }
+    for (const p of provs) if (p.controller !== p.owner) { g.fillStyle = stripe(!giocatore || known(game, p.controller) ? game.nazioni[p.controller].colore : INCHIOSTRO); g.fill(paths[p.id]); } // occupante ignoto: strisce neutre
     g.globalAlpha = 1;
     // la costa (che ripassa anche i contorni di ogni provincia) va prima della nebbia, che dentro di sé li cancella
     g.strokeStyle = INCHIOSTRO; g.lineWidth = 0.9 * lw;

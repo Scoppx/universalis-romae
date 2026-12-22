@@ -47,6 +47,7 @@ const GOVERNO = {
 };
 const byNome = (a, b) => (a.nome < b.nome ? -1 : a.nome > b.nome ? 1 : 0);
 const nome = (game, id) => game.nazioni[id]?.nome ?? id;
+const IGNOTO = 'un popolo sconosciuto'; // nebbia: come si chiama chi non hai ancora scoperto
 
 // "fino al 26 maggio 752 a.C." se g e id sono in tregua, altrimenti null.
 function fineTregua(game, g, id) {
@@ -139,7 +140,7 @@ export function provinceInfo(game, id, g) {
   return {
     id, nome: p.nome,
     proprietario: { id: p.owner, nome: nome(game, p.owner) },
-    occupante: p.controller !== p.owner ? { id: p.controller, nome: nome(game, p.controller) } : null,
+    occupante: p.controller !== p.owner ? (!g || known(game, p.controller) ? { id: p.controller, nome: nome(game, p.controller) } : { id: null, nome: IGNOTO }) : null,
     cultura: p.cultura, terreno: p.terreno, tasse: p.tasse, uomini: p.uomini, fort: p.fort,
     eserciti: Object.values(game.eserciti).filter(a => a.prov === id && (!g || armyVisible(game, g, a))).map(a => ({
       id: a.id, nazione: nome(game, a.owner), mio: a.owner === g,
@@ -295,7 +296,7 @@ const RUOLI = { bersaglio: 'il popolo che attacchi', alleato: 'suo alleato', fed
 export function warConfirmView(game, g, target) {
   const v = warPreview(game, g, target);
   const forza = id => Math.round(power(game, id));
-  const nemici = v.nemici.map(x => ({ id: x.id, nome: known(game, x.id) ? nome(game, x.id) : 'un popolo sconosciuto', ruolo: RUOLI[x.ruolo], forza: forza(x.id) }));
+  const nemici = v.nemici.map(x => ({ id: x.id, nome: known(game, x.id) ? nome(game, x.id) : IGNOTO, ruolo: RUOLI[x.ruolo], forza: forza(x.id) }));
   const miei = [{ id: g, nome: nome(game, g), stato: 'tu', forza: forza(g), conta: true },
     ...v.federati.map(id => ({ id, nome: nome(game, id), stato: 'tuo federato: entra con te', forza: forza(id), conta: true })),
     ...v.chiamati.map(c => ({ id: c.id, nome: nome(game, c.id), stato: `alleato chiamato alle armi: ${c.probabile ? 'probabilmente accetta' : 'probabilmente rifiuta'}`, forza: forza(c.id), conta: c.probabile })),
@@ -467,16 +468,23 @@ const DOMANDE = {
   ultimatum: 'Cedere la provincia?', chiamata: 'Rispondere alla chiamata?', riforma: 'Quale riforma?', evento: 'Evento'
 };
 
+// I popoli tra cui filtrare il Consiglio: solo quelli scoperti.
+export function councilNations(game, g) {
+  return game.ordine.filter(id => id !== g && known(game, id)).map(id => ({ id, nome: nome(game, id) }));
+}
+
 export function councilView(records, game, filtro) {
-  return records.filter(r => !filtro || r.nazione === filtro).slice(-50).reverse().flatMap(r => r.domande.map(d => ({
+  // nebbia: un'opzione può essere un popolo o una provincia che il giocatore non conosce
+  const voce = k => !known(game, k) ? IGNOTO : !game.ordine.includes(k) && game.province[k] && fogged(game, k) ? 'terre sconosciute' : k;
+  return records.filter(r => known(game, r.nazione) && (!filtro || r.nazione === filtro)).slice(-50).reverse().flatMap(r => r.domande.map(d => ({
     nazione: nome(game, r.nazione),
     data: formatDate(r.applicato),
     domanda: DOMANDE[d.domanda] ?? d.domanda,
-    scelta: d.scelta, fonte: d.fonte,
+    scelta: voce(d.scelta), fonte: d.fonte,
     opzioni: d.probabilita === null ? []
       : typeof d.probabilita === 'number'
         ? [{ nome: 'sì', p: Math.round(d.probabilita * 100) }, { nome: 'no', p: Math.round((1 - d.probabilita) * 100) }]
-        : Object.entries(d.probabilita).sort((a, b) => b[1] - a[1]).map(([k, p]) => ({ nome: k, p: Math.round(p * 100) }))
+        : Object.entries(d.probabilita).sort((a, b) => b[1] - a[1]).map(([k, p]) => ({ nome: voce(k), p: Math.round(p * 100) }))
   })));
 }
 

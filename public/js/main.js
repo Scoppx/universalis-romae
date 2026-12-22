@@ -298,7 +298,7 @@ function aggiorna() {
     eserciti: () => H.esercitiHtml(V.armiesView(g, giocatore, ui.selezione.eserciti), V.selectionActions(g, giocatore, ui.selezione.eserciti)),
     guerre: () => H.guerreHtml(V.warsView(g, giocatore)),
     consiglio: () => H.consiglioHtml(V.councilView(ui.consiglio, g, ui.filtroConsiglio),
-      g.ordine.filter(id => id !== giocatore).map(id => ({ id, nome: g.nazioni[id].nome })), ui.filtroConsiglio)
+      V.councilNations(g, giocatore), ui.filtroConsiglio)
   };
   setHtml($('scheda'), schede[ui.scheda]());
   aggiornaBottoniPace();

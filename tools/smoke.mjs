@@ -272,19 +272,23 @@ try {
   const opzione = (pg, v) => pg.evaluate(val => document.querySelector(`#inizio-ia option[value="${val}"]`).disabled, v);
   await page.waitForFunction(() => document.getElementById('inizio-ia-nota').textContent.length > 0);
   check(!(await opzione(page, 'misto')), 'Jev disponibile: modalità misto selezionabile');
-  await page.click('[data-popolo="volsci"]');
+  await page.click('[data-popolo="lega_latina"]'); // i Latini conoscono Roma: nella nebbia il Consiglio tace gli ignoti
   await page.selectOption('#inizio-ia', 'misto');
   await page.click('#inizio-via');
   await page.waitForSelector('#barra:not([hidden])');
   check(await page.isVisible('[data-scheda="consiglio"]'), 'scheda Consiglio presente');
   await page.keyboard.press('5');
   await page.click('#b-pausa');
-  await page.waitForFunction(() => window.universalis.ui.consiglio.length > 0, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction(() => window.universalis.ui.consiglio.some(r => window.universalis.ui.session.game.scoperti.includes(r.nazione)), null, { timeout: 15000 }).catch(() => {});
   await page.click('#b-pausa').catch(() => {});
   await page.evaluate(() => { document.getElementById('finestra').hidden = true; });
   await page.click('[data-scheda="consiglio"]');
   check((await page.locator('#scheda .voto').count()) > 0, 'il Consiglio mostra le decisioni di Jev');
   check((await page.textContent('#scheda')).includes('%'), 'con le probabilità');
+  check(await page.evaluate(() => {
+    const noti = window.universalis.ui.session.game.scoperti;
+    return [...document.querySelectorAll('#consiglio-filtro option')].every(o => !o.value || noti.includes(o.value));
+  }), 'il filtro del Consiglio non nomina popoli ignoti');
   await page.selectOption('#consiglio-filtro', 'roma');
   check(await page.evaluate(() => window.universalis.ui.filtroConsiglio === 'roma'), 'filtro per popolo');
 

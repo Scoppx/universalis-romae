@@ -168,3 +168,25 @@ test('nebbia: la classifica di fine partita mostra tutti i popoli', async () => 
   assert.ok(finale.some(r => r.nome === 'Sanniti'));
   assert.ok(finale.length > V.rankingView(g, 'roma').length);
 });
+
+test('nebbia: un occupante ignoto non si nomina nella scheda della provincia', async () => {
+  const V = await import('../public/js/ui/views.js');
+  const g = roma();
+  const vicina = g.province.roma.vicini.find(x => g.province[x].owner !== 'roma');
+  g.province[vicina].controller = 'sanniti';
+  assert.deepEqual(V.provinceInfo(g, vicina, 'roma').occupante, { id: null, nome: 'un popolo sconosciuto' });
+  g.scoperti = [...g.scoperti, 'sanniti'].sort();
+  assert.equal(V.provinceInfo(g, vicina, 'roma').occupante.nome, 'Sanniti');
+});
+
+test('nebbia: il Consiglio elenca solo i popoli scoperti', async () => {
+  const V = await import('../public/js/ui/views.js');
+  const g = roma();
+  const ids = V.councilNations(g, 'roma').map(n => n.id);
+  assert.ok(ids.length > 0 && ids.every(id => known(g, id)) && !ids.includes('sanniti') && !ids.includes('roma'));
+  const voce = (nazione, probabilita, scelta) => ({ nazione, applicato: 1, domande: [{ domanda: 'guerra', scelta, fonte: 'jev', probabilita }] });
+  const v = V.councilView([voce('sanniti', { roma: 1 }, 'roma'), voce(ids[0], { sanniti: 0.7, roma: 0.3 }, 'sanniti')], g, null);
+  assert.equal(v.length, 1); // le decisioni di un popolo ignoto non si vedono
+  assert.equal(v[0].scelta, 'un popolo sconosciuto');
+  assert.deepEqual(v[0].opzioni.map(o => o.nome), ['un popolo sconosciuto', 'roma']);
+});
